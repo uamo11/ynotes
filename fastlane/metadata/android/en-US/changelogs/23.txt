@@ -1,0 +1,4 @@
+- Fingerprint is asked again on every phone, and the Safe Zone never opens without it
+- Ultra RAM switches to the classic design (no Material 3)
+- App color choice in Settings
+- Slim gallery bar in the Safe Zone

@@ -1,23 +1,17 @@
-## 📱 yNotes v1.1.0
+## 📱 yNotes v1.1.1
 
-> ⚠️ **Nueva app: `uamo11.ynotes`.** Se instala al lado de la anterior (`y.notes`) y se firma con una clave nueva y privada. Para pasar tus notas: en la app vieja, **Ajustes → Exportar copia cifrada**; en la nueva, **Importar**.
+### 🔐 Huella
+- La huella vuelve a pedirse en todos los móviles. Antes se pedía un tipo de autenticación que Android 9-10 no soporta y que rechaza los sensores clasificados como «débiles».
+- Con la huella activada, la Zona Segura ya no se abre sin autenticarte si el móvil no puede pedirla.
+- Al ser una app nueva (`uamo11.ynotes`), activa «Huella» en Ajustes.
 
-### 🖼️ Galería en la Zona Segura
-- Carpeta **Galería** con tus fotos y vídeos cifrados, en cuadrícula y con miniaturas de vídeo y su duración.
-- Vídeos con Media3 y el decodificador por hardware del móvil: 4K fluido y adelantar al instante.
-- Cifrado en Rust por bloques de 256 KiB; cada archivo con su propia clave, protegida por el Android Keystore. Nunca se escribe nada sin cifrar.
+### ⚡ Ultra RAM sin Material 3
+- Con el modo activo, la app pasa al diseño clásico como en OpenManager: esquinas cuadradas, casillas en vez de interruptores y sin colores de Material You.
 
-### 🔎 Búsqueda inteligente (núcleo en Rust)
-- Ignora tildes y mayúsculas, tolera errores de escritura y ordena por relevancia (primero el título).
+### 🎨 Color de la app
+- Ajustes → «Color de la app»: violeta, azul, cian, verde, ámbar, rojo, rosa o el color del sistema (Material You).
 
-### 🎨 Temas y Ultra RAM
-- Tres temas: **Blanco**, **Gris** y **AMOLED**.
-- **Modo Ultra RAM**: sin efectos de Material 3 (ondas, degradados, cristal, animaciones), sin sonidos y con cachés mínimas.
-- Botón de nueva nota a elegir: «＋» o «＋ Agregar nota».
+### 🖼️ Galería
+- La entrada de la Galería en la Zona Segura es ahora una barra fina.
 
-### 🔐 Seguridad
-- Una nota secreta ya nunca se guarda sin cifrar si el cifrado falla.
-- Copias de seguridad **V2**: Argon2id y cifrado por bloques, con memoria constante y detección de archivos cortados o manipulados. Las copias antiguas se siguen restaurando.
-- Vista previa de Markdown en Rust, idéntica a la anterior y más rápida.
-
-Verificado en emulador Android con 12 pruebas automáticas en el dispositivo.
+> Si vienes de la app antigua (`y.notes`): exporta la copia en la vieja e impórtala en esta.
