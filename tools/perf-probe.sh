@@ -77,9 +77,10 @@ for i in range(n):
 print("COMMIT;")
 PY
     adb push /tmp/seed.sql /data/local/tmp/seed.sql > /dev/null
-    adb shell sqlite3 "$DATA/databases/ynotes_database" ".read /data/local/tmp/seed.sql" || log "sqlite3 seeding failed"
+    # adb shell joins its arguments into one remote command line: quote for the device's shell.
+    adb shell "sqlite3 $DATA/databases/ynotes_database '.read /data/local/tmp/seed.sql'" || log "sqlite3 seeding failed"
     adb shell chown -R "$(owner_of_data)" "$DATA/databases"
-    log "notes in database: $(adb shell sqlite3 "$DATA/databases/ynotes_database" "SELECT count(*) FROM notes" | tr -d '\r')"
+    log "notes in database: $(adb shell "sqlite3 $DATA/databases/ynotes_database 'SELECT count(*) FROM notes'" | tr -d '\r')"
     SEED=""
   fi
 }
