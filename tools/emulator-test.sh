@@ -20,6 +20,9 @@ trap stop_emulator EXIT
 
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+for anim in window_animation_scale transition_animation_scale animator_duration_scale; do
+  adb shell settings put global "$anim" 0
+done
 
 APP_APK=$(find apk -name '*debug.apk' ! -name '*androidTest*' | head -n 1)
 TEST_APK=$(find apk -name '*androidTest*.apk' | head -n 1)
