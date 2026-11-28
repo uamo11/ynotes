@@ -1,5 +1,8 @@
 package app.uamo.ynotes.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import app.uamo.ynotes.ui.theme.LocalUltraRam
 import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -190,14 +193,16 @@ fun AppNavigation(
         }
     }
 
+    // Ultra RAM mode: screens switch instantly, without slide animations.
+    val ultraRam = LocalUltraRam.current
     SharedTransitionProvider {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
-            exitTransition = { slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut() },
-            popEnterTransition = { slideInHorizontally(initialOffsetX = { -it / 4 }) + fadeIn() },
-            popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
+            enterTransition = { if (ultraRam) EnterTransition.None else slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+            exitTransition = { if (ultraRam) ExitTransition.None else slideOutHorizontally(targetOffsetX = { -it / 4 }) + fadeOut() },
+            popEnterTransition = { if (ultraRam) EnterTransition.None else slideInHorizontally(initialOffsetX = { -it / 4 }) + fadeIn() },
+            popExitTransition = { if (ultraRam) ExitTransition.None else slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
         ) {
             sharedComposable("welcome") {
                 WelcomeScreen(

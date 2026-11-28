@@ -58,6 +58,8 @@ object SoundManager {
         }
 
         if (isInitialized && soundPool != null) return
+        // Ultra RAM mode keeps the decoded sounds out of memory.
+        if (PerformanceMode.isUltraRam) return
 
         try {
             val audioAttributes = AudioAttributes.Builder()

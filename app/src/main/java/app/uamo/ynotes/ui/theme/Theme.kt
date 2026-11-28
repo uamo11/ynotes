@@ -1,24 +1,94 @@
 package app.uamo.ynotes.ui.theme
 
 import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.content.SharedPreferences
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkColorScheme = darkColorScheme(
+/** The three app themes, as in OpenManager: white, gray and pure black (AMOLED). */
+enum class AppThemeType(val isDark: Boolean) {
+    WHITE(false),
+    GRAY(true),
+    AMOLED(true)
+}
+
+/** Reads and saves the theme. Older versions stored an index of Actual/Google/Samsung styles. */
+object ThemePrefs {
+    private const val KEY_THEME = "APP_THEME_V2"
+    private const val KEY_LEGACY_THEME = "APP_THEME"
+
+    fun load(prefs: SharedPreferences, systemIsDark: Boolean): AppThemeType {
+        prefs.getString(KEY_THEME, null)?.let { name ->
+            AppThemeType.entries.firstOrNull { it.name == name }?.let { return it }
+        }
+        // Migration: the old "Actual" style was the AMOLED look; Google and Samsung followed the
+        // system, which maps to gray in dark mode and white in light mode.
+        val legacy = prefs.getInt(KEY_LEGACY_THEME, 0)
+        val migrated = when {
+            legacy == 0 -> AppThemeType.AMOLED
+            systemIsDark -> AppThemeType.GRAY
+            else -> AppThemeType.WHITE
+        }
+        save(prefs, migrated)
+        return migrated
+    }
+
+    fun save(prefs: SharedPreferences, theme: AppThemeType) {
+        prefs.edit().putString(KEY_THEME, theme.name).apply()
+    }
+}
+
+val LocalAppTheme = compositionLocalOf { AppThemeType.AMOLED }
+
+/** True while Ultra RAM mode is on: no Material 3 effects (ripples, gradients, animations). */
+val LocalUltraRam = compositionLocalOf { false }
+
+private val WhiteColorScheme = lightColorScheme(
+    primary = PrimaryAccent,
+    secondary = SecondaryAccent,
+    tertiary = TertiaryAccent,
+    background = Color(0xFFF3F4F6),
+    surface = Color.White,
+    surfaceVariant = Color(0xFFE5E7EB),
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onTertiary = Color.White,
+    onBackground = Color(0xFF1F2937),
+    onSurface = Color(0xFF1F2937),
+    onSurfaceVariant = Color(0xFF4B5563),
+    outline = Color(0x1F000000)
+)
+
+private val GrayColorScheme = darkColorScheme(
+    primary = PrimaryAccent,
+    secondary = SecondaryAccent,
+    tertiary = TertiaryAccent,
+    background = GrayBackground,
+    surface = GraySurface,
+    surfaceVariant = GraySurfaceVariant,
+    onPrimary = Color.White,
+    onSecondary = Color.Black,
+    onTertiary = Color.White,
+    onBackground = GrayTextPrimary,
+    onSurface = GrayTextPrimary,
+    onSurfaceVariant = GrayTextSecondary,
+    outline = GrayBorder
+)
+
+private val AmoledColorScheme = darkColorScheme(
     primary = PrimaryAccent,
     secondary = SecondaryAccent,
     tertiary = TertiaryAccent,
@@ -34,100 +104,23 @@ private val DarkColorScheme = darkColorScheme(
     outline = GlassBorder
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = PrimaryAccent,
-    secondary = SecondaryAccent,
-    tertiary = TertiaryAccent,
-    background = Color(0xFFF3F4F6),
-    surface = Color.White,
-    surfaceVariant = Color(0xFFE5E7EB),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1F2937),
-    onSurface = Color(0xFF1F2937),
-    onSurfaceVariant = Color(0xFF4B5563)
-)
+/** Gradient accent, or a flat color in Ultra RAM mode. */
+@Composable
+fun accentBrush(gradient: Brush = AuroraPrimary): Brush =
+    if (LocalUltraRam.current) SolidColor(MaterialTheme.colorScheme.primary) else gradient
 
-enum class AppThemeType {
-    AMOLED,
-    GOOGLE,
-    SAMSUNG
-}
-
-val LocalAppTheme = compositionLocalOf { AppThemeType.AMOLED }
-
-private val GoogleLightColorScheme = lightColorScheme(
-    primary = GooglePrimary,
-    background = GoogleLightBackground,
-    surface = GoogleLightSurface,
-    surfaceVariant = GoogleLightSurface,
-    onSurface = Color.Black,
-    onSurfaceVariant = Color.DarkGray,
-    outline = GoogleBorderLight
-)
-
-private val GoogleDarkColorScheme = darkColorScheme(
-    primary = GooglePrimary,
-    background = GoogleDarkBackground,
-    surface = GoogleDarkSurface,
-    surfaceVariant = GoogleDarkSurface,
-    onSurface = Color.White,
-    onSurfaceVariant = Color.LightGray,
-    outline = GoogleBorderDark
-)
-
-private val SamsungLightColorScheme = lightColorScheme(
-    primary = SamsungPrimary,
-    background = SamsungLightBackground,
-    surface = SamsungLightSurface,
-    surfaceVariant = SamsungLightSurface,
-    onSurface = Color.Black,
-    onSurfaceVariant = Color.DarkGray,
-    outline = Color.Transparent
-)
-
-private val SamsungDarkColorScheme = darkColorScheme(
-    primary = SamsungPrimary,
-    background = SamsungDarkBackground,
-    surface = SamsungDarkSurface,
-    surfaceVariant = SamsungDarkSurface,
-    onSurface = Color.White,
-    onSurfaceVariant = Color.LightGray,
-    outline = Color.Transparent
-)
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YNotesTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
     themeType: AppThemeType = AppThemeType.AMOLED,
+    ultraRam: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (themeType) {
-        AppThemeType.GOOGLE -> if (darkTheme) GoogleDarkColorScheme else GoogleLightColorScheme
-        AppThemeType.SAMSUNG -> if (darkTheme) SamsungDarkColorScheme else SamsungLightColorScheme
-        AppThemeType.AMOLED -> {
-            if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val context = LocalContext.current
-                if (darkTheme) {
-                    dynamicDarkColorScheme(context).copy(
-                        background = AmoledBlack,
-                        surface = AmoledBlack,
-                        surfaceVariant = GlassSurface,
-                        onSurface = TextPrimary,
-                        onSurfaceVariant = TextSecondary,
-                        outline = GlassBorder
-                    )
-                } else {
-                    dynamicLightColorScheme(context)
-                }
-            } else if (darkTheme) {
-                DarkColorScheme
-            } else {
-                LightColorScheme
-            }
-        }
+        AppThemeType.WHITE -> WhiteColorScheme
+        AppThemeType.GRAY -> GrayColorScheme
+        // Ultra RAM: opaque cards instead of translucent glass (no blending over the background).
+        AppThemeType.AMOLED -> if (ultraRam) AmoledColorScheme.copy(surfaceVariant = AmoledFlatSurface) else AmoledColorScheme
     }
 
     val view = LocalView.current
@@ -142,16 +135,21 @@ fun YNotesTheme(
             @Suppress("DEPRECATION")
             window.navigationBarColor = bgArgb
             val insetsController = WindowCompat.getInsetsController(window, view)
-            insetsController.isAppearanceLightStatusBars = !darkTheme
-            insetsController.isAppearanceLightNavigationBars = !darkTheme
+            insetsController.isAppearanceLightStatusBars = !themeType.isDark
+            insetsController.isAppearanceLightNavigationBars = !themeType.isDark
         }
     }
 
-    CompositionLocalProvider(LocalAppTheme provides themeType) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            shapes = Shapes,
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        shapes = Shapes
+    ) {
+        CompositionLocalProvider(
+            LocalAppTheme provides themeType,
+            LocalUltraRam provides ultraRam,
+            // Ultra RAM: no ripple animations on every touch.
+            LocalRippleConfiguration provides if (ultraRam) null else LocalRippleConfiguration.current,
             content = content
         )
     }

@@ -228,11 +228,7 @@ fun SafeZoneScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            val fabShape = when (currentTheme) {
-                AppThemeType.GOOGLE -> RoundedCornerShape(16.dp)
-                AppThemeType.SAMSUNG -> CircleShape
-                else -> RoundedCornerShape(16.dp)
-            }
+            val fabShape = RoundedCornerShape(16.dp)
             ExtendedFloatingActionButton(
                 onClick = {
                     runSingleNav {
@@ -264,7 +260,7 @@ fun SafeZoneScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = if (currentTheme == AppThemeType.GOOGLE) RoundedCornerShape(16.dp) else RoundedCornerShape(50.dp),
+                    shape = RoundedCornerShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {

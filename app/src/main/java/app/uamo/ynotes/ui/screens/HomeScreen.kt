@@ -35,7 +35,11 @@ import app.uamo.ynotes.data.NoteEntity
 import app.uamo.ynotes.data.SortOrder
 import app.uamo.ynotes.ui.components.NoteCard
 import app.uamo.ynotes.ui.theme.AppThemeType
-import app.uamo.ynotes.ui.theme.AuroraPrimary
+import app.uamo.ynotes.ui.theme.accentBrush
+import app.uamo.ynotes.ui.theme.LocalUltraRam
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import app.uamo.ynotes.ui.theme.LocalAppTheme
 import app.uamo.ynotes.utils.SoundManager
 import kotlinx.coroutines.launch
@@ -83,6 +87,7 @@ fun HomeScreen(
     var selectedNoteIds by remember { mutableStateOf(emptySet<String>()) }
     val isSelectionMode = selectedNoteIds.isNotEmpty()
     val currentTheme = LocalAppTheme.current
+    val ultraRam = LocalUltraRam.current
 
     // Single-click debounce timestamp for all navigation actions from HomeScreen
     var lastNavClickTime by remember { mutableLongStateOf(0L) }
@@ -229,8 +234,8 @@ fun HomeScreen(
         floatingActionButton = {
             AnimatedVisibility(
                 visible = !isSelectionMode,
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
+                enter = if (ultraRam) EnterTransition.None else scaleIn() + fadeIn(),
+                exit = if (ultraRam) ExitTransition.None else scaleOut() + fadeOut()
             ) {
                 var isFabPressed by remember { mutableStateOf(false) }
                 val fabScale by animateFloatAsState(
@@ -239,28 +244,21 @@ fun HomeScreen(
                         !isFabExpanded -> 0.92f
                         else -> 1f
                     },
-                    animationSpec = spring(
+                    animationSpec = if (ultraRam) snap<Float>() else spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
                     label = "fabScale"
                 )
 
-                val fabShape = when (currentTheme) {
-                    AppThemeType.GOOGLE -> RoundedCornerShape(16.dp)
-                    AppThemeType.SAMSUNG -> CircleShape
-                    else -> RoundedCornerShape(20.dp)
-                }
+                val fabShape = RoundedCornerShape(20.dp)
 
                 Box(
                     modifier = Modifier
                         .size(56.dp)
                         .scale(fabScale)
                         .clip(fabShape)
-                        .then(
-                            if (currentTheme == AppThemeType.AMOLED) Modifier.background(AuroraPrimary)
-                            else Modifier.background(MaterialTheme.colorScheme.primary)
-                        )
+                        .background(accentBrush())
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
@@ -288,7 +286,7 @@ fun HomeScreen(
                     Icon(
                         Icons.Default.Add,
                         contentDescription = "Añadir Nota",
-                        tint = if (currentTheme == AppThemeType.AMOLED) Color.White else MaterialTheme.colorScheme.onPrimary
+                        tint = Color.White
                     )
                 }
             }
@@ -311,7 +309,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = if (currentTheme == AppThemeType.GOOGLE) RoundedCornerShape(16.dp) else RoundedCornerShape(50.dp),
+                    shape = RoundedCornerShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {

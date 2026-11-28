@@ -32,7 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.uamo.ynotes.data.NoteEntity
 import app.uamo.ynotes.ui.theme.AppThemeType
-import app.uamo.ynotes.ui.theme.AuroraPrimary
+import app.uamo.ynotes.ui.theme.accentBrush
+import app.uamo.ynotes.ui.theme.LocalUltraRam
+import androidx.compose.animation.core.snap
 import app.uamo.ynotes.ui.theme.LocalAppTheme
 import app.uamo.ynotes.utils.SoundManager
 import app.uamo.ynotes.utils.parseMarkdownForPreview
@@ -55,9 +57,10 @@ fun NoteCard(
 
     var isPressed by remember { mutableStateOf(false) }
     var lastClickTime by remember { mutableLongStateOf(0L) }
+    val ultraRam = LocalUltraRam.current
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = spring(
+        targetValue = if (isPressed && !ultraRam) 0.95f else 1f,
+        animationSpec = if (ultraRam) snap<Float>() else spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
@@ -70,7 +73,6 @@ fun NoteCard(
 
     val borderStroke = when {
         isSelected -> BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary)
-        currentTheme == AppThemeType.SAMSUNG -> null
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     }
 
@@ -102,10 +104,10 @@ fun NoteCard(
                     }
                 )
             },
-        shape = RoundedCornerShape(if (currentTheme == AppThemeType.GOOGLE) 16.dp else 28.dp),
+        shape = RoundedCornerShape(28.dp),
         border = borderStroke,
         colors = CardDefaults.cardColors(
-            containerColor = if (currentTheme == AppThemeType.GOOGLE && note.color == 0L) Color.Transparent else cardColor
+            containerColor = cardColor
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -113,7 +115,7 @@ fun NoteCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (isAmoledPinned) Modifier.background(AuroraPrimary) else Modifier
+                    if (isAmoledPinned) Modifier.background(accentBrush()) else Modifier
                 )
         ) {
             Column(

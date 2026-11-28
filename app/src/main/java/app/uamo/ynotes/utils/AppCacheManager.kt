@@ -24,6 +24,11 @@ object AppCacheManager {
     private val gson = Gson()
     private val iconRamCache = LruCache<String, ImageBitmap>(32)
 
+    /** Ultra RAM mode: keep only a few app icons in memory. */
+    fun setUltraRam(enabled: Boolean) {
+        iconRamCache.resize(if (enabled) 8 else 32)
+    }
+
     /** Lightweight serializable DTO — only package name and app name */
     private data class CachedApp(
         val packageName: String,

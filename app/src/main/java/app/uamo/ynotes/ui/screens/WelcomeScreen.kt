@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.uamo.ynotes.ui.components.CustomIcons
 import app.uamo.ynotes.ui.theme.AuroraPrimary
+import app.uamo.ynotes.ui.theme.LocalAppTheme
+import app.uamo.ynotes.ui.theme.accentBrush
 import app.uamo.ynotes.ui.theme.AuroraSecondary
 import kotlinx.coroutines.launch
 
@@ -48,7 +50,7 @@ data class OnboardingStep(
 fun WelcomeScreen(onStart: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 3 })
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalAppTheme.current.isDark
 
     val steps = remember {
         listOf(
@@ -314,7 +316,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
                     modifier = Modifier
                         .scale(btnScale)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(AuroraPrimary)
+                        .background(accentBrush())
                         .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                         .pointerInput(isLastPage) {
                             detectTapGestures(

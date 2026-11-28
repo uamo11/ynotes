@@ -1,5 +1,8 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.LocalAppTheme
+import app.uamo.ynotes.utils.PerformanceMode
+import androidx.compose.material.icons.filled.Memory
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -191,7 +194,7 @@ fun SettingsScreen(
     }
 
     val dynamicColorScheme = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-        if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        if (LocalAppTheme.current.isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         MaterialTheme.colorScheme
     }
@@ -484,6 +487,52 @@ fun SettingsScreen(
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
 
+                        // Ultra RAM switch
+                        val isUltraRam by PerformanceMode.ultraRam.collectAsState()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { PerformanceMode.setUltraRam(context, !isUltraRam) }
+                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Memory,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Modo Ultra RAM",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    if (isUltraRam) {
+                                        "Activado: sin efectos de Material 3 (ondas, degradados, animaciones), sin sonidos y cachés mínimas"
+                                    } else {
+                                        "Usa la menor memoria posible, ideal para móviles con poca RAM"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = isUltraRam,
+                                onCheckedChange = { enabled -> PerformanceMode.setUltraRam(context, enabled) }
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
+
                         // Widgets switch
                         Row(
                             modifier = Modifier
@@ -615,10 +664,9 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         when (currentThemeType) {
-                                            0 -> "Actual (Por defecto)"
-                                            1 -> "Google Notes"
-                                            2 -> "Samsung Notes"
-                                            else -> "Actual (Por defecto)"
+                                            0 -> "Blanco"
+                                            1 -> "Gris"
+                                            else -> "AMOLED (negro puro)"
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -626,7 +674,7 @@ fun SettingsScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(12.dp))
-                            val themeLabels = listOf("Actual", "Google", "Samsung")
+                            val themeLabels = listOf("Blanco", "Gris", "AMOLED")
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -666,7 +714,7 @@ fun SettingsScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
                         SettingItem(
                             title = "Versión",
-                            subtitle = "$appVersion (AMOLED Edition)",
+                            subtitle = appVersion,
                             icon = Icons.Default.Build,
                             iconTint = MaterialTheme.colorScheme.primary,
                             onClick = {}

@@ -61,7 +61,7 @@ fun NotebookSheetCard(
     modifier: Modifier = Modifier
 ) {
     val currentTheme = LocalAppTheme.current
-    val isDark = isSystemInDarkTheme() || currentTheme == AppThemeType.AMOLED
+    val isDark = currentTheme.isDark
     val context = LocalContext.current
 
     // Media thumbnail loading

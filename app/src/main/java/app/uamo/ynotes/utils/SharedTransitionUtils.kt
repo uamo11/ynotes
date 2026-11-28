@@ -64,7 +64,9 @@ fun NavGraphBuilder.sharedComposable(
 fun Modifier.sharedElementTransition(key: String): Modifier {
     val sharedScope = LocalSharedTransitionScope.current
     val visibilityScope = LocalAnimatedVisibilityScope.current
-    return if (sharedScope != null && visibilityScope != null) {
+    // Ultra RAM mode: no shared element animations between the list and the editor.
+    val ultraRam = app.uamo.ynotes.ui.theme.LocalUltraRam.current
+    return if (!ultraRam && sharedScope != null && visibilityScope != null) {
         with(sharedScope) {
             this@sharedElementTransition.sharedElement(
                 state = rememberSharedContentState(key = key),

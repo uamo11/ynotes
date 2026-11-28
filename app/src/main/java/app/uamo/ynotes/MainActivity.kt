@@ -19,6 +19,10 @@ import app.uamo.ynotes.ui.AppNavigation
 import app.uamo.ynotes.ui.NotesViewModel
 import app.uamo.ynotes.ui.theme.YNotesTheme
 import app.uamo.ynotes.ui.theme.AppThemeType
+import app.uamo.ynotes.ui.theme.ThemePrefs
+import app.uamo.ynotes.utils.PerformanceMode
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
 import app.uamo.ynotes.utils.SoundManager
 
 class MainActivity : FragmentActivity() {
@@ -30,14 +34,17 @@ class MainActivity : FragmentActivity() {
         window.setBackgroundDrawableResource(android.R.color.black)
         window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
         pendingNavigateRoute = intent?.getStringExtra("navigate_route")
+        PerformanceMode.init(applicationContext)
         SoundManager.init(applicationContext)
         setContent {
             val context = LocalContext.current
             val sharedPref = remember { context.getSharedPreferences("yNotesPrefs", Context.MODE_PRIVATE) }
-            val themeTypeIndex = remember { mutableStateOf(sharedPref.getInt("APP_THEME", 0)) }
+            val systemIsDark = isSystemInDarkTheme()
+            val themeTypeIndex = remember { mutableStateOf(ThemePrefs.load(sharedPref, systemIsDark).ordinal) }
             val currentTheme = AppThemeType.entries.getOrElse(themeTypeIndex.value) { AppThemeType.AMOLED }
+            val ultraRam by PerformanceMode.ultraRam.collectAsState()
 
-            YNotesTheme(themeType = currentTheme) {
+            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam) {
                 val notesViewModel: NotesViewModel = viewModel()
                 
                 androidx.compose.runtime.DisposableEffect(notesViewModel) {
@@ -106,7 +113,7 @@ class MainActivity : FragmentActivity() {
                             appShortcutMode.value = mode
                         },
                         onThemeChanged = { newThemeIdx ->
-                            sharedPref.edit().putInt("APP_THEME", newThemeIdx).apply()
+                            ThemePrefs.save(sharedPref, AppThemeType.entries[newThemeIdx])
                             themeTypeIndex.value = newThemeIdx
                         },
                         onWelcomeCompleted = {

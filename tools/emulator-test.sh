@@ -31,18 +31,50 @@ shot 01_welcome
 
 # 2. Instrumented tests (they also seed sample notes and skip the welcome screen).
 echo ">>> Instrumented tests"
-adb shell am instrument -w -r "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrumentation.txt"
+RUNNER="$PKG.test/androidx.test.runner.AndroidJUnitRunner"
+adb shell am instrument -w -r -e notAnnotation app.uamo.ynotes.CiOnly "$RUNNER" | tee "$OUT/instrumentation.txt"
 if ! grep -q "^OK (" "$OUT/instrumentation.txt"; then
   echo "::error::Instrumented tests failed"
   adb logcat -d > "$OUT/logcat.txt"
   exit 1
 fi
 
-# 3. Home screen with notes, cold start measured again.
-adb shell am start -W -S -n "$ACTIVITY" | tee -a "$OUT/cold-start.txt"
-shot 02_home
-adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|Java Heap" > "$OUT/memory.txt" || true
+# Switches theme / Ultra RAM through the CiSettings helper (it also stops the app).
+settings() {
+  adb shell am instrument -w -e class app.uamo.ynotes.CiSettings "$@" "$RUNNER" > /dev/null
+}
+
+# Memory of the running app: Java + native heap in KB (median of 3 readings).
+heap_kb() {
+  local values=()
+  for _ in 1 2 3; do
+    sleep 2
+    values+=("$(adb shell dumpsys meminfo "$PKG" | awk '/Java Heap:/{j=$3} /Native Heap:/{n=$3} END{print j+n}')")
+  done
+  printf '%s\n' "${values[@]}" | sort -n | sed -n 2p
+}
+
+# 3. Home screen in the three themes, cold start measured again.
+for theme in AMOLED GRAY WHITE; do
+  settings -e theme "$theme" -e ultraRam false
+  adb shell am start -W -S -n "$ACTIVITY" | tee -a "$OUT/cold-start.txt"
+  shot "02_home_${theme,,}"
+done
 adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky frames|percentile" > "$OUT/frames.txt" || true
+
+# 4. Ultra RAM off vs on, same theme and notes.
+settings -e theme AMOLED -e ultraRam false
+adb shell am start -W -S -n "$ACTIVITY" > /dev/null
+NORMAL=$(heap_kb)
+settings -e theme AMOLED -e ultraRam true
+adb shell am start -W -S -n "$ACTIVITY" > /dev/null
+ULTRA=$(heap_kb)
+shot 03_home_ultra_ram 1
+{
+  echo "Java+Native heap, home screen (KB, median of 3)"
+  echo "Normal:    $NORMAL"
+  echo "Ultra RAM: $ULTRA"
+} | tee "$OUT/memory.txt"
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG" "$OUT/logcat.txt"; then

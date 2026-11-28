@@ -1,5 +1,8 @@
 package app.uamo.ynotes.widget
 
+import app.uamo.ynotes.ui.theme.ThemePrefs
+import app.uamo.ynotes.utils.PerformanceMode
+import androidx.compose.foundation.isSystemInDarkTheme
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -80,10 +83,10 @@ class WidgetConfigurationActivity : ComponentActivity() {
 
         setContent {
             val sharedPrefs = getSharedPreferences("yNotesPrefs", Context.MODE_PRIVATE)
-            val themeTypeIndex = sharedPrefs.getInt("APP_THEME", 0)
-            val currentTheme = AppThemeType.entries.getOrElse(themeTypeIndex) { AppThemeType.AMOLED }
+            val currentTheme = ThemePrefs.load(sharedPrefs, isSystemInDarkTheme())
+            val ultraRam = sharedPrefs.getBoolean(PerformanceMode.PREF_ULTRA_RAM, false)
 
-            YNotesTheme(themeType = currentTheme) {
+            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

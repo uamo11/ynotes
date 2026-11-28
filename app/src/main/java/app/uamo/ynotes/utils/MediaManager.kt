@@ -24,6 +24,11 @@ object MediaManager {
         }
     }
 
+    /** Ultra RAM mode: a quarter of the thumbnail cache. */
+    fun setUltraRam(enabled: Boolean) {
+        bitmapCache.resize(if (enabled) (cacheSize / 4).coerceAtLeast(1024) else cacheSize)
+    }
+
     /**
      * Clear all cached thumbnails from memory (e.g. when locking Safe Zone).
      */

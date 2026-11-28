@@ -168,6 +168,7 @@ jobs:
             echo ""
             echo '```'
             grep -E "TotalTime|^OK|FAILURES|Tests run" ci-output/cold-start.txt ci-output/instrumentation.txt 2>/dev/null || echo "no results"
+            cat ci-output/memory.txt 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
