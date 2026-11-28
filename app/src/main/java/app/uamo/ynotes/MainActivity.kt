@@ -21,6 +21,7 @@ import app.uamo.ynotes.ui.theme.YNotesTheme
 import app.uamo.ynotes.ui.theme.AppThemeType
 import app.uamo.ynotes.ui.theme.ThemePrefs
 import app.uamo.ynotes.utils.PerformanceMode
+import app.uamo.ynotes.utils.CrashReporter
 import app.uamo.ynotes.utils.AppearancePrefs
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,7 @@ class MainActivity : FragmentActivity() {
         window.setBackgroundDrawableResource(android.R.color.black)
         window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
         pendingNavigateRoute = intent?.getStringExtra("navigate_route")
+        CrashReporter.install(applicationContext)
         PerformanceMode.init(applicationContext)
         AppearancePrefs.init(applicationContext)
         SoundManager.init(applicationContext)
@@ -48,6 +50,29 @@ class MainActivity : FragmentActivity() {
             val accent by AppearancePrefs.accent.collectAsState()
 
             YNotesTheme(themeType = currentTheme, ultraRam = ultraRam, accentArgb = accent) {
+                // The app closed by error last time: offer the report to send it.
+                var crashReport by remember { mutableStateOf(CrashReporter.pending(context)) }
+                crashReport?.let { report ->
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { CrashReporter.dismiss(context); crashReport = null },
+                        title = { androidx.compose.material3.Text("yNotes se cerró por un error") },
+                        text = { androidx.compose.material3.Text("Copia el informe y envíalo para que se pueda arreglar.") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                CrashReporter.copy(context, report)
+                                android.widget.Toast.makeText(context, "Informe copiado", android.widget.Toast.LENGTH_SHORT).show()
+                                CrashReporter.dismiss(context)
+                                crashReport = null
+                            }) { androidx.compose.material3.Text("Copiar informe") }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                CrashReporter.dismiss(context)
+                                crashReport = null
+                            }) { androidx.compose.material3.Text("Cerrar") }
+                        }
+                    )
+                }
                 val notesViewModel: NotesViewModel = viewModel()
                 
                 androidx.compose.runtime.DisposableEffect(notesViewModel) {

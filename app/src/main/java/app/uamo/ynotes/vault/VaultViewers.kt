@@ -37,7 +37,9 @@ import java.io.File
 @Composable
 fun VaultPhoto(item: VaultItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val maxPx = remember { context.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) } * 2 }
+    // At most the screen's long side (and 4096 px): a 50 MP photo decoded at twice the screen
+    // went over the ~100 MB Android allows a bitmap to draw, and the app closed.
+    val maxPx = remember { context.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }.coerceAtMost(4096) }
     val bitmap by produceState<Bitmap?>(null, item.id) { value = VaultStore.photo(context, item.id, maxPx) }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }

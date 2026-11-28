@@ -1,5 +1,9 @@
 package app.uamo.ynotes.vault
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.foundation.layout.heightIn
@@ -28,9 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -124,15 +125,6 @@ fun VaultGalleryPanel(onOpen: (VaultItem) -> Unit, modifier: Modifier = Modifier
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
             }
-            if (expanded) {
-                IconButton(
-                    enabled = !importing,
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Añadir fotos o vídeos", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
             Icon(
                 if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 contentDescription = if (expanded) "Cerrar galería" else "Abrir galería",
@@ -142,31 +134,45 @@ fun VaultGalleryPanel(onOpen: (VaultItem) -> Unit, modifier: Modifier = Modifier
         }
 
         if (expanded) {
-            if (items.isEmpty()) {
-                Text(
-                    "Vacía: pulsa + para añadir fotos o vídeos (se cifran en el móvil).",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
-                )
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(64.dp),
-                    contentPadding = PaddingValues(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
-                ) {
-                    items(items, key = { it.id }) { item ->
-                        VaultThumb(
-                            item = item,
-                            modifier = Modifier.combinedClickable(
+            // A horizontal strip, like a film roll: lazy, so only visible thumbnails are decoded.
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                item(key = "add") {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 72.dp, height = 96.dp)
+                            .clip(appShape(14.dp))
+                            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), appShape(14.dp))
+                            .clickable(enabled = !importing) {
+                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Añadir fotos o vídeos", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                items(items, key = { it.id }) { item ->
+                    VaultThumb(
+                        item = item,
+                        modifier = Modifier
+                            .size(width = 72.dp, height = 96.dp)
+                            .combinedClickable(
                                 onClick = { onOpen(item) },
                                 onLongClick = { pendingDelete = item }
                             )
-                        )
-                    }
+                    )
                 }
+            }
+            if (items.isEmpty()) {
+                Text(
+                    "Añade fotos o vídeos: se cifran en el móvil.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                )
             }
         }
     }
@@ -193,8 +199,7 @@ private fun VaultThumb(item: VaultItem, modifier: Modifier = Modifier) {
     val bitmap by produceState<Bitmap?>(null, item.id) { value = VaultStore.thumbnail(context, item.id) }
     Box(
         modifier = modifier
-            .aspectRatio(1f)
-            .clip(appShape(6.dp))
+            .clip(appShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         bitmap?.let {
@@ -206,18 +211,27 @@ private fun VaultThumb(item: VaultItem, modifier: Modifier = Modifier) {
             )
         }
         if (item.isVideo) {
-            Row(
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+            Text(
+                formatDuration(item.durationMs),
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(4.dp)
-                    .clip(appShape(6.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                Text(formatDuration(item.durationMs), color = Color.White, style = MaterialTheme.typography.labelSmall)
-            }
+                    .clip(appShape(4.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            )
         }
     }
 }
