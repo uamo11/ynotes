@@ -53,6 +53,14 @@ android {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
+    // "probe": the release build (R8, not debuggable) signed with the debug key, so the memory
+    // probe measures what users run. Debug Compose builds are several times slower to draw.
+    buildTypes.create("probe") {
+        initWith(buildTypes.getByName("release"))
+        signingConfig = signingConfigs.getByName("debug")
+        matchingFallbacks += listOf("release")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

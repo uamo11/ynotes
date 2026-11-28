@@ -40,12 +40,12 @@ jobs:
         with:
           tool: cargo-ndk
 
-      - name: Build debug and test APKs
+      - name: Build the probe APK (release build, debug key)
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           chmod +x ./gradlew
-          ./gradlew assembleDebug assembleDebugAndroidTest
-          mkdir -p apk && cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/androidTest/debug/*.apk apk/
+          ./gradlew assembleProbe
+          mkdir -p apk && cp app/build/outputs/apk/probe/*.apk apk/
 
       - name: Enable KVM
         run: |

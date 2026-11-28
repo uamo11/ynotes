@@ -7,7 +7,6 @@ set -u
 
 PKG=uamo11.ynotes
 ACT="$PKG/app.uamo.ynotes.MainActivity"
-RUNNER="$PKG.test/androidx.test.runner.AndroidJUnitRunner"
 OUT=perf-probe
 mkdir -p "$OUT"
 REPORT="$OUT/report.txt"
@@ -33,10 +32,57 @@ for anim in window_animation_scale transition_animation_scale animator_duration_
   adb shell settings put global "$anim" 0
 done
 
-adb install -r -t "$(find apk -name '*debug.apk' ! -name '*androidTest*' | head -n 1)"
-adb install -r -t "$(find apk -name '*androidTest*.apk' | head -n 1)"
+adb install -r -t "$(find apk -name '*probe*.apk' | head -n 1)"
 
-settings() { adb shell am instrument -w -e class app.uamo.ynotes.CiSettings "$@" "$RUNNER" > /dev/null; }
+# The probe build is the release build (no instrumentation): settings and notes are written
+# directly in the app's files, as root.
+DATA=/data/data/$PKG
+owner_of_data() { adb shell stat -c %u:%g "$DATA" | tr -d '\r'; }
+
+# settings -e theme X -e ultraRam Y (same arguments as the CiSettings helper)
+THEME=AMOLED; ULTRA=false
+settings() {
+  while [ $# -gt 0 ]; do
+    case "$1:$2" in
+      -e:theme) THEME="$3" ;;
+      -e:ultraRam) ULTRA="$3" ;;
+      -e:seedNotes) SEED="$3" ;;
+    esac
+    shift 3
+  done
+  adb shell am force-stop "$PKG"
+  adb shell mkdir -p "$DATA/shared_prefs"
+  printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
+    "<boolean name=\"HAS_SEEN_WELCOME\" value=\"true\" />" \
+    "<string name=\"APP_THEME_V2\">$THEME</string>" \
+    "<boolean name=\"ULTRA_RAM\" value=\"$ULTRA\" />" "</map>" > /tmp/yNotesPrefs.xml
+  adb push /tmp/yNotesPrefs.xml "$DATA/shared_prefs/yNotesPrefs.xml" > /dev/null
+  adb shell chown -R "$(owner_of_data)" "$DATA/shared_prefs"
+  adb shell restorecon -R "$DATA/shared_prefs" > /dev/null 2>&1 || true
+  if [ -n "${SEED:-}" ]; then
+    # Let the app create its database, then insert the notes with sqlite3.
+    adb shell am start -W -n "$ACT" > /dev/null; sleep 4; adb shell am force-stop "$PKG"
+    python3 - "$SEED" > /tmp/seed.sql <<'PY'
+import sys, time
+n = int(sys.argv[1]); now = int(time.time() * 1000)
+kinds = ["Compras", "Viaje", "Trabajo", "Ideas", "Recetas"]
+print("BEGIN;")
+for i in range(n):
+    body = f"# Título {i}\n- [ ] tarea **importante** {i}\n- [x] hecha\nTexto con _cursiva_ y `código` número {i}."
+    body = body.replace("'", "''")
+    print("INSERT OR REPLACE INTO notes (id,title,body,isSecret,color,createdAt,updatedAt,isPinned,bookId,"
+          "isDeleted,isBodyHidden,mediaFiles,expiresAt,isWidgetSpecial) VALUES "
+          f"('seed-{i}','Nota {i}: {kinds[i % 5]}','{body}',0,0,{now - i * 60000},{now - i * 60000},"
+          f"{1 if i < 3 else 0},NULL,0,0,'',NULL,0);")
+print("COMMIT;")
+PY
+    adb push /tmp/seed.sql /data/local/tmp/seed.sql > /dev/null
+    adb shell sqlite3 "$DATA/databases/ynotes_database" ".read /data/local/tmp/seed.sql" || log "sqlite3 seeding failed"
+    adb shell chown -R "$(owner_of_data)" "$DATA/databases"
+    log "notes in database: $(adb shell sqlite3 "$DATA/databases/ynotes_database" "SELECT count(*) FROM notes" | tr -d '\r')"
+    SEED=""
+  fi
+}
 
 # As a phone has it after install: dex verified and mapped from disk, not interpreted from an
 # in-memory copy (which made the first screens measured ~70 MB heavier in PSS).
