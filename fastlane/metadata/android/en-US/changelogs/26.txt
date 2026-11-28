@@ -1,0 +1,3 @@
+- Lighter note list: cards drawn without clipping, reused while scrolling
+- Ultra RAM: one SQLite connection and smaller caches
+- Under 20 MB of app memory on every screen with 200 notes
