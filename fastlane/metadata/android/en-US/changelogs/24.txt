@@ -1,0 +1,3 @@
+- Gallery photos no longer vanish after reopening the gallery
+- The gallery unfolds in place in the Safe Zone with small thumbnails
+- Backups from any earlier version restore correctly

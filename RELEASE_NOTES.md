@@ -1,17 +1,9 @@
-## 📱 yNotes v1.1.1
-
-### 🔐 Huella
-- La huella vuelve a pedirse en todos los móviles. Antes se pedía un tipo de autenticación que Android 9-10 no soporta y que rechaza los sensores clasificados como «débiles».
-- Con la huella activada, la Zona Segura ya no se abre sin autenticarte si el móvil no puede pedirla.
-- Al ser una app nueva (`uamo11.ynotes`), activa «Huella» en Ajustes.
-
-### ⚡ Ultra RAM sin Material 3
-- Con el modo activo, la app pasa al diseño clásico como en OpenManager: esquinas cuadradas, casillas en vez de interruptores y sin colores de Material You.
-
-### 🎨 Color de la app
-- Ajustes → «Color de la app»: violeta, azul, cian, verde, ámbar, rojo, rosa o el color del sistema (Material You).
+## 📱 yNotes v1.1.2
 
 ### 🖼️ Galería
-- La entrada de la Galería en la Zona Segura es ahora una barra fina.
+- **Arreglado:** las fotos añadidas desaparecían al volver a abrir la galería. Solo pasaba en el APK instalado (release): el optimizador R8 renombraba los campos de la lista de la galería y no se podía volver a leer.
+- La galería ya no abre otra pantalla: la barra se **despliega hacia abajo** dentro de la Zona Segura, con miniaturas pequeñas (fotos y vídeos con su duración).
+- Las fotos de la nube (sin tamaño conocido) también se pueden añadir, y si algo falla el aviso dice el motivo.
 
-> Si vienes de la app antigua (`y.notes`): exporta la copia en la vieja e impórtala en esta.
+### 💾 Copias de seguridad
+- **Arreglado:** una copia hecha con otra versión podía no restaurarse, porque cada versión guardaba el manifiesto con nombres de campo distintos. Ahora se lee cualquier copia anterior, también las de la app antigua (`y.notes`).

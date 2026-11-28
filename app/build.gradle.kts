@@ -14,8 +14,8 @@ android {
         applicationId = "uamo11.ynotes"
         minSdk = 24
         targetSdk = 34
-        versionCode = 23
-        versionName = "1.1.1"
+        versionCode = 24
+        versionName = "1.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
