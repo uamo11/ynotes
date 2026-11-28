@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.appShape
 import app.uamo.ynotes.utils.AppearancePrefs
 import androidx.compose.runtime.collectAsState
 import android.os.SystemClock
@@ -143,7 +144,7 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 8.dp,
                     shadowElevation = 10.dp,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    shape = appShape(topStart = 24.dp, topEnd = 24.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -253,7 +254,7 @@ fun HomeScreen(
                     label = "fabScale"
                 )
 
-                val fabShape = RoundedCornerShape(20.dp)
+                val fabShape = appShape(20.dp)
                 val fabWithText by AppearancePrefs.fabWithText.collectAsState()
 
                 Box(
@@ -328,7 +329,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(50.dp),
+                    shape = appShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {
@@ -404,7 +405,7 @@ fun HomeScreen(
                 val topIconSize = if (isBooksEnabled) 40.dp else 46.dp
                 Surface(
                     modifier = Modifier.height(52.dp),
-                    shape = RoundedCornerShape(50.dp),
+                    shape = appShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {
@@ -711,7 +712,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(appShape(12.dp))
                         .clickable {
                             SoundManager.playTap()
                             onToggleWidgetSpecial?.invoke(note.id)
@@ -741,7 +742,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(appShape(12.dp))
                         .clickable {
                             SoundManager.playTap()
                             selectedNoteIds = setOf(note.id)
@@ -764,7 +765,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(appShape(12.dp))
                         .clickable {
                             SoundManager.playTap()
                             onDeleteNotes?.invoke(listOf(note.id))

@@ -1,5 +1,6 @@
 package app.uamo.ynotes.vault
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -182,7 +183,7 @@ private fun VaultThumb(item: VaultItem, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(appShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         bitmap?.let {
@@ -198,7 +199,7 @@ private fun VaultThumb(item: VaultItem, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(4.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(appShape(6.dp))
                     .background(Color.Black.copy(alpha = 0.6f))
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically

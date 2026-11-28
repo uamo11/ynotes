@@ -2,9 +2,16 @@ package app.uamo.ynotes.ui.theme
 
 import android.app.Activity
 import android.content.SharedPreferences
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes as M3Shapes
+import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -104,6 +111,39 @@ private val AmoledColorScheme = darkColorScheme(
     outline = GlassBorder
 )
 
+/** Ultra RAM uses the classic (pre-Material 3) look, as OpenManager: small square-ish corners. */
+private val CLASSIC_RADIUS = 4.dp
+
+private val ClassicShapes = M3Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(CLASSIC_RADIUS),
+    medium = RoundedCornerShape(CLASSIC_RADIUS),
+    large = RoundedCornerShape(CLASSIC_RADIUS),
+    extraLarge = RoundedCornerShape(CLASSIC_RADIUS)
+)
+
+/** A rounded corner of [radius] (Material 3), or at most 4 dp in Ultra RAM mode. */
+@Composable
+fun appShape(radius: Dp): Shape =
+    RoundedCornerShape(if (LocalUltraRam.current) minOf(radius, CLASSIC_RADIUS) else radius)
+
+@Composable
+fun appShape(topStart: Dp = 0.dp, topEnd: Dp = 0.dp, bottomEnd: Dp = 0.dp, bottomStart: Dp = 0.dp): Shape {
+    val classic = LocalUltraRam.current
+    fun r(v: Dp) = if (classic) minOf(v, CLASSIC_RADIUS) else v
+    return RoundedCornerShape(topStart = r(topStart), topEnd = r(topEnd), bottomEnd = r(bottomEnd), bottomStart = r(bottomStart))
+}
+
+/** Material 3 switch, or a classic checkbox in Ultra RAM mode. */
+@Composable
+fun AppSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
+    if (LocalUltraRam.current) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    } else {
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
 /** Gradient accent, or a flat color in Ultra RAM mode. */
 @Composable
 fun accentBrush(gradient: Brush = AuroraPrimary): Brush =
@@ -143,7 +183,7 @@ fun YNotesTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        shapes = Shapes
+        shapes = if (ultraRam) ClassicShapes else Shapes
     ) {
         CompositionLocalProvider(
             LocalAppTheme provides themeType,

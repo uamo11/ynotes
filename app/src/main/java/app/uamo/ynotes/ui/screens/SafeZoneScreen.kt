@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.appShape
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.ChevronRight
 import android.os.SystemClock
@@ -148,7 +149,7 @@ fun SafeZoneScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = appShape(12.dp)
                     )
 
                     if (isLoadingApps) {
@@ -231,7 +232,7 @@ fun SafeZoneScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            val fabShape = RoundedCornerShape(16.dp)
+            val fabShape = appShape(16.dp)
             ExtendedFloatingActionButton(
                 onClick = {
                     runSingleNav {
@@ -263,7 +264,7 @@ fun SafeZoneScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(50.dp),
+                    shape = appShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {
@@ -325,7 +326,7 @@ fun SafeZoneScreen(
                 val vaultTopIconSize = if (isBooksEnabled) 36.dp else 40.dp
                 Surface(
                     modifier = Modifier.height(52.dp),
-                    shape = RoundedCornerShape(50.dp),
+                    shape = appShape(50.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     tonalElevation = 0.dp
                 ) {
@@ -461,10 +462,10 @@ fun SafeZoneScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(appShape(20.dp))
                         .clickable { runSingleNav { SoundManager.playTap(); onGalleryClick() } },
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(20.dp)
+                    shape = appShape(20.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -629,7 +630,7 @@ fun SafeZoneScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(appShape(14.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -660,7 +661,7 @@ fun SafeZoneScreen(
                                     modifier = Modifier
                                         .width(160.dp)
                                         .clickable { runSingleNav { onNoteClick(note) } },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = appShape(16.dp),
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (note.color == 0L) MaterialTheme.colorScheme.surfaceVariant
                                                          else Color(note.color)
@@ -820,13 +821,13 @@ private fun AppIconItem(
                         .size(iconSize.dp)
                         .graphicsLayer {
                             shadowElevation = 8.dp.toPx()
-                            shape = RoundedCornerShape(if (iconSize > 50) 16.dp else 12.dp)
+                            shape = appShape(if (iconSize > 50) 16.dp else 12.dp)
                             clip = true
                         }
                 )
             } else {
                 Surface(
-                    shape = RoundedCornerShape(if (iconSize > 50) 16.dp else 12.dp),
+                    shape = appShape(if (iconSize > 50) 16.dp else 12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(iconSize.dp)
                 ) {
@@ -916,7 +917,7 @@ private fun AddAppButton(iconSize: Int, onClick: () -> Unit) {
             .padding(4.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(if (iconSize > 50) 16.dp else 12.dp),
+            shape = appShape(if (iconSize > 50) 16.dp else 12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.size(iconSize.dp)
         ) {

@@ -1,5 +1,6 @@
 package app.uamo.ynotes.widget
 
+import app.uamo.ynotes.ui.theme.appShape
 import app.uamo.ynotes.ui.theme.ThemePrefs
 import app.uamo.ynotes.utils.PerformanceMode
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -191,7 +192,7 @@ fun WidgetConfigurationContent(
                     OutlinedButton(
                         onClick = onCancel,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = appShape(14.dp)
                     ) {
                         Text("Cancelar")
                     }
@@ -205,7 +206,7 @@ fun WidgetConfigurationContent(
                             onSave(selectedMode, target, selectedTheme)
                         },
                         modifier = Modifier.weight(1.5f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = appShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
@@ -246,7 +247,7 @@ fun WidgetConfigurationContent(
                             selectedTargetId = availableNotes.firstOrNull()?.id
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = appShape(16.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                             else MaterialTheme.colorScheme.surfaceVariant,
                     border = androidx.compose.foundation.BorderStroke(
@@ -309,7 +310,7 @@ fun WidgetConfigurationContent(
                 if (availableBooks.isEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = appShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         ) {
@@ -327,7 +328,7 @@ fun WidgetConfigurationContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(appShape(12.dp))
                                 .background(if (isBookSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
                                 .clickable { selectedTargetId = book.id }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -373,7 +374,7 @@ fun WidgetConfigurationContent(
                 if (availableNotes.isEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = appShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         ) {
@@ -391,7 +392,7 @@ fun WidgetConfigurationContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(appShape(12.dp))
                                 .background(if (isNoteSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
                                 .clickable { selectedTargetId = note.id }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -454,7 +455,7 @@ fun WidgetConfigurationContent(
                         val isSelected = selectedTheme == theme
                         Surface(
                             onClick = { selectedTheme = theme },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = appShape(14.dp),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.weight(1f)
                         ) {

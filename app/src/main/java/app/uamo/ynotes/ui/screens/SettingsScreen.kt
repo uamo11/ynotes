@@ -1,5 +1,8 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.AppSwitch
+import app.uamo.ynotes.ui.theme.LocalUltraRam
+import app.uamo.ynotes.ui.theme.appShape
 import app.uamo.ynotes.utils.AppearancePrefs
 import app.uamo.ynotes.ui.theme.LocalAppTheme
 import app.uamo.ynotes.utils.PerformanceMode
@@ -200,7 +203,8 @@ fun SettingsScreen(
         MaterialTheme.colorScheme
     }
 
-    val colorScheme = if (isFromSafeZone) MaterialTheme.colorScheme else dynamicColorScheme
+    // Ultra RAM: classic look, so no Material You dynamic colors either.
+    val colorScheme = if (isFromSafeZone || LocalUltraRam.current) MaterialTheme.colorScheme else dynamicColorScheme
 
     MaterialTheme(colorScheme = colorScheme) {
         Scaffold(
@@ -248,7 +252,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = appShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
@@ -287,7 +291,7 @@ fun SettingsScreen(
                                             color = if (canAuthenticate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                         )
                                     }
-                                    Switch(
+                                    AppSwitch(
                                         checked = isBiometricEnabled,
                                         onCheckedChange = onBiometricToggle,
                                         enabled = canAuthenticate
@@ -338,7 +342,7 @@ fun SettingsScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(appShape(12.dp))
                                             .background(MaterialTheme.colorScheme.surface),
                                         horizontalArrangement = Arrangement.SpaceEvenly
                                     ) {
@@ -348,7 +352,7 @@ fun SettingsScreen(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .clickable { onAppHidingToggle(index) },
-                                                shape = RoundedCornerShape(12.dp),
+                                                shape = appShape(12.dp),
                                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                             ) {
                                                 Text(
@@ -394,7 +398,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = appShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
@@ -433,7 +437,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            AppSwitch(
                                 checked = isBooksEnabled,
                                 onCheckedChange = onBooksToggle
                             )
@@ -478,7 +482,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            AppSwitch(
                                 checked = isSoundEnabled,
                                 onCheckedChange = { enabled ->
                                     SoundManager.setSoundEnabled(context, enabled)
@@ -527,7 +531,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            AppSwitch(
                                 checked = isUltraRam,
                                 onCheckedChange = { enabled -> PerformanceMode.setUltraRam(context, enabled) }
                             )
@@ -575,7 +579,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            AppSwitch(
                                 checked = isWidgetsEnabled,
                                 onCheckedChange = { enabled ->
                                     isWidgetsEnabled = enabled
@@ -626,7 +630,7 @@ fun SettingsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Switch(
+                            AppSwitch(
                                 checked = isMarkdownEnabled,
                                 onCheckedChange = { enabled ->
                                     isMarkdownEnabled = enabled
@@ -679,7 +683,7 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(appShape(12.dp))
                                     .background(MaterialTheme.colorScheme.surface),
                                 horizontalArrangement = Arrangement.SpaceEvenly
                             ) {
@@ -689,7 +693,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clickable { onThemeChanged(index) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = appShape(12.dp),
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                     ) {
                                         Text(
@@ -723,7 +727,7 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(appShape(12.dp))
                                     .background(MaterialTheme.colorScheme.surface),
                                 horizontalArrangement = Arrangement.SpaceEvenly
                             ) {
@@ -733,7 +737,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clickable { AppearancePrefs.setFabWithText(context, withText) },
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = appShape(12.dp),
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                     ) {
                                         Text(

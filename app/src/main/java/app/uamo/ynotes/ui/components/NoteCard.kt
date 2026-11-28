@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.components
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.animation.core.Spring
@@ -104,7 +105,7 @@ fun NoteCard(
                     }
                 )
             },
-        shape = RoundedCornerShape(28.dp),
+        shape = appShape(28.dp),
         border = borderStroke,
         colors = CardDefaults.cardColors(
             containerColor = cardColor

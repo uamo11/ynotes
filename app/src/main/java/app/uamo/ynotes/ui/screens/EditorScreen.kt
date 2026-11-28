@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -780,7 +781,7 @@ fun EditorScreen(
                         Box(
                             modifier = Modifier
                                 .size(80.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(appShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
@@ -896,7 +897,7 @@ fun EditorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = appShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
                 ) {
@@ -1124,7 +1125,7 @@ private fun ToolbarItemButton(
             onClick()
         },
         enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
+        shape = appShape(8.dp),
         color = containerColor,
         modifier = modifier.size(36.dp)
     ) {

@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -76,7 +77,7 @@ fun BookNotesScreen(
                 text = { Text("Nueva nota") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+                shape = appShape(16.dp)
             )
         }
     ) { innerPadding ->

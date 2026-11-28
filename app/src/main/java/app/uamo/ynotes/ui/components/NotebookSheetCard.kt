@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.components
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -97,7 +98,7 @@ fun NotebookSheetCard(
     val ruledLineColor = if (isDark) Color(0xFFE2E8F0).copy(alpha = 0.07f) else Color(0xFF90CAF9).copy(alpha = 0.24f)
     val punchHoleColor = if (isDark) Color(0xFF161514) else Color(0xFFDDD8CE)
 
-    val shape = RoundedCornerShape(
+    val shape = appShape(
         topStart = 4.dp,
         bottomStart = 4.dp,
         topEnd = 16.dp,
@@ -258,8 +259,8 @@ fun NotebookSheetCard(
                             .fillMaxWidth()
                             .height(100.dp)
                             .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(1.dp, paperBorderColor, RoundedCornerShape(8.dp))
+                            .clip(appShape(8.dp))
+                            .border(1.dp, paperBorderColor, appShape(8.dp))
                     ) {
                         Image(
                             bitmap = firstBitmap!!.asImageBitmap(),

@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.ui.theme.appShape
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -108,7 +109,7 @@ fun BooksScreen(
                                         onBookClick(book.id)
                                     }
                                 },
-                            shape = RoundedCornerShape(20.dp),
+                            shape = appShape(20.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (book.color == 0L) MaterialTheme.colorScheme.surfaceVariant else Color(book.color)
