@@ -51,11 +51,13 @@ jobs:
 
       - name: Build APKs and run unit tests
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          YNOTES_KEYSTORE_BASE64: ${{ secrets.YNOTES_KEYSTORE_BASE64 }}
+          YNOTES_KEYSTORE_PASSWORD: ${{ secrets.YNOTES_KEYSTORE_PASSWORD }}
+          YNOTES_KEY_ALIAS: ${{ secrets.YNOTES_KEY_ALIAS }}
         run: |
+          if [[ "$GITHUB_REF" == refs/tags/* && -z "$YNOTES_KEYSTORE_BASE64" ]]; then
+            echo "::error::A tagged release needs the YNOTES_KEYSTORE_* secrets"; exit 1
+          fi
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           chmod +x ./gradlew
           ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease --stacktrace

@@ -12,9 +12,9 @@ app/build/
 .gradle/
 local.properties
 
-# Signing — fallback keystore tracked for reproducible CI releases
+# Signing keys never go in the repo (the release key lives in GitHub secrets)
 *.jks
-!app/local-keystore.jks
+*.p12
 *.keystore
 keystore_base64.txt
 .agents/

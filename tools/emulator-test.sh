@@ -4,7 +4,7 @@
 # start and takes screenshots. Any failed test or app crash fails the job.
 set -euo pipefail
 
-PKG=y.notes
+PKG=uamo11.ynotes
 ACTIVITY="$PKG/app.uamo.ynotes.MainActivity"
 OUT=ci-output
 mkdir -p "$OUT/screenshots"

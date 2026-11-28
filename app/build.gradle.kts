@@ -11,7 +11,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "y.notes"
+        applicationId = "uamo11.ynotes"
         minSdk = 24
         targetSdk = 34
         versionCode = 21
@@ -19,28 +19,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing key: only in the repository's GitHub secrets (YNOTES_KEYSTORE_*), never in
+    // the repo. Without it (local builds, pull requests) release APKs use the debug key.
+    val releaseKeystoreBase64 = System.getenv("YNOTES_KEYSTORE_BASE64")
+    val hasReleaseKey = !releaseKeystoreBase64.isNullOrBlank()
+
     signingConfigs {
-        create("release") {
-            val keystoreBase64 = System.getenv("KEYSTORE_BASE64")
-            val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
-            val keyAlias = System.getenv("KEY_ALIAS")
-            val keyPassword = System.getenv("KEY_PASSWORD")
-            
-            if (!keystoreBase64.isNullOrEmpty()) {
-                val keystoreFile = file("keystore.jks")
-                // Eliminar posibles saltos de línea/espacios antes de decodificar
-                val cleanBase64 = keystoreBase64.replace("\\s".toRegex(), "")
-                keystoreFile.writeBytes(Base64.getDecoder().decode(cleanBase64))
-                
+        if (hasReleaseKey) {
+            create("release") {
+                val keystoreFile = layout.buildDirectory.file("signing/release.p12").get().asFile
+                keystoreFile.parentFile.mkdirs()
+                keystoreFile.writeBytes(
+                    Base64.getDecoder().decode(releaseKeystoreBase64!!.replace("\\s".toRegex(), ""))
+                )
+                val password = System.getenv("YNOTES_KEYSTORE_PASSWORD")
                 storeFile = keystoreFile
-                storePassword = keystorePassword ?: "password"
-                this.keyAlias = keyAlias ?: "ynotes"
-                this.keyPassword = keyPassword ?: "password"
-            } else if (file("local-keystore.jks").exists()) {
-                storeFile = file("local-keystore.jks")
-                storePassword = "password"
-                this.keyAlias = "ynotes"
-                this.keyPassword = "password"
+                storeType = "PKCS12"
+                storePassword = password
+                keyAlias = System.getenv("YNOTES_KEY_ALIAS") ?: "ynotes"
+                keyPassword = password
             }
         }
     }
@@ -53,12 +50,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val keystoreBase64 = System.getenv("KEYSTORE_BASE64")
-            if (!keystoreBase64.isNullOrEmpty() || file("local-keystore.jks").exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
     compileOptions {
