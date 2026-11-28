@@ -103,6 +103,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # avdmanager and the emulator must look in the same place (newer avdmanager uses ~/.config).
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -134,18 +137,20 @@ jobs:
         uses: actions/cache@v4
         id: avd-cache
         with:
-          path: ~/.android/avd
-          key: avd-29-default-x86_64-pixel6-manual-v1
+          path: /home/runner/.android/avd
+          key: avd-29-default-x86_64-pixel6-manual-v2
 
       - name: Create emulator and its snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force \
             -n ynotes -k "system-images;android-29;default;x86_64" -d pixel_6
+          emulator -list-avds
           emulator -avd ynotes -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none &
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+          timeout 120 adb wait-for-device
+          timeout 420 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 2; done'
           sleep 10
           adb emu kill   # a clean exit saves the quick-boot snapshot
           for _ in $(seq 60); do pgrep -f qemu-system > /dev/null || break; sleep 2; done
