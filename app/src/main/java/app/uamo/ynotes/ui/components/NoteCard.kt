@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.components
 
+import androidx.compose.ui.graphics.SolidColor
 import app.uamo.ynotes.ui.theme.appShape
 import android.content.Context
 import android.os.SystemClock
@@ -79,7 +80,12 @@ fun NoteCard(
 
     val isAmoledPinned = note.isPinned && !isSelected && currentTheme == AppThemeType.AMOLED
 
-    Card(
+    // A plain shape drawn as background + border, not a Material 3 Card: the Card clips its
+    // content to the rounded shape, and that clip is the costly part of drawing a list of notes
+    // (the content is padded, so it never reaches the corners anyway).
+    val cardShape = appShape(28.dp)
+    val cardBackground = if (isAmoledPinned) accentBrush() else SolidColor(cardColor)
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .sharedElementTransition("note-${note.id}")
@@ -104,20 +110,9 @@ fun NoteCard(
                         currentOnLongPress?.invoke(currentNote)
                     }
                 )
-            },
-        shape = appShape(28.dp),
-        border = borderStroke,
-        colors = CardDefaults.cardColors(
-            containerColor = cardColor
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (isAmoledPinned) Modifier.background(accentBrush()) else Modifier
-                )
+            }
+            .background(cardBackground, cardShape)
+            .then(if (borderStroke != null) Modifier.border(borderStroke, cardShape) else Modifier)
         ) {
             Column(
                 modifier = Modifier
@@ -222,6 +217,5 @@ fun NoteCard(
                         .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape)
                 )
             }
-        }
     }
 }

@@ -131,6 +131,14 @@ run_screens() {
   start --es navigate_route "trash"; measure "$mode" "Trash"
 }
 
+log "Reference: scrolling the system Settings app (same emulator, software rendering)"
+adb shell am start -W -S -a android.settings.SETTINGS > /dev/null 2>&1; sleep 4
+adb shell dumpsys gfxinfo com.android.settings reset > /dev/null
+for _ in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 300 150; sleep 0.3; done
+for _ in 1 2 3; do adb shell input swipe 540 300 540 1800 150; sleep 0.3; done
+{ echo "=== [reference: system Settings] scroll frames ==="; adb shell dumpsys gfxinfo com.android.settings | grep -E "Total frames|Janky frames|50th|90th|99th"; echo; } | tee -a "$OUT/frames.txt" >> "$REPORT"
+adb shell am force-stop com.android.settings
+
 log "Seeding 200 notes"
 settings -e seedNotes 200 -e theme AMOLED -e ultraRam false
 

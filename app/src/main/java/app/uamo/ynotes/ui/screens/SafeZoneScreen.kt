@@ -939,7 +939,7 @@ private fun NotesContent(
             verticalItemSpacing = 12.dp
         ) {
             if (pinnedNotes.isNotEmpty()) {
-                item(span = StaggeredGridItemSpan.FullLine) {
+                item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
                     Text(
                         "FIJADAS",
                         style = MaterialTheme.typography.labelMedium,
@@ -947,14 +947,14 @@ private fun NotesContent(
                         modifier = Modifier.padding(start = 4.dp, bottom = 4.dp, top = 8.dp)
                     )
                 }
-                items(pinnedNotes, key = { it.id }) { note ->
+                items(pinnedNotes, key = { it.id }, contentType = { "note" }) { note ->
                     NoteCard(note = note, onClick = onNoteClick)
                 }
             }
 
             if (unpinnedNotes.isNotEmpty()) {
                 if (pinnedNotes.isNotEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
+                    item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
                         Text(
                             "OTRAS",
                             style = MaterialTheme.typography.labelMedium,
@@ -963,7 +963,7 @@ private fun NotesContent(
                         )
                     }
                 }
-                items(unpinnedNotes, key = { it.id }) { note ->
+                items(unpinnedNotes, key = { it.id }, contentType = { "note" }) { note ->
                     NoteCard(note = note, onClick = onNoteClick)
                 }
             }

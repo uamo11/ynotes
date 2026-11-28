@@ -615,7 +615,7 @@ fun HomeScreen(
                     verticalItemSpacing = 12.dp
                 ) {
                     if (pinnedNotes.isNotEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
+                        item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
                             Text(
                                 "FIJADAS",
                                 style = MaterialTheme.typography.labelMedium,
@@ -623,7 +623,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp, top = 8.dp)
                             )
                         }
-                        items(pinnedNotes, key = { it.id }) { note ->
+                        items(pinnedNotes, key = { it.id }, contentType = { "note" }) { note ->
                             val isSelected = selectedNoteIds.contains(note.id)
                             NoteCard(
                                 note = note,
@@ -649,7 +649,7 @@ fun HomeScreen(
 
                     if (unpinnedNotes.isNotEmpty()) {
                         if (pinnedNotes.isNotEmpty()) {
-                            item(span = StaggeredGridItemSpan.FullLine) {
+                            item(span = StaggeredGridItemSpan.FullLine, contentType = "header") {
                                 Text(
                                     "OTRAS",
                                     style = MaterialTheme.typography.labelMedium,
@@ -658,7 +658,7 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        items(unpinnedNotes, key = { it.id }) { note ->
+                        items(unpinnedNotes, key = { it.id }, contentType = { "note" }) { note ->
                             val isSelected = selectedNoteIds.contains(note.id)
                             NoteCard(
                                 note = note,
