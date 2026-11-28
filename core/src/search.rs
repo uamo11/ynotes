@@ -80,7 +80,12 @@ impl Field {
 
     /// Best score of one query word against this field, 0 if it does not match.
     fn score(&self, term: &str, term_chars: &[char], is_prefix: bool) -> u32 {
-        let typos = allowed_typos(term_chars.len());
+        // Numbers must match exactly: "2024" should never find "2023".
+        let typos = if term_chars.iter().all(char::is_ascii_digit) {
+            0
+        } else {
+            allowed_typos(term_chars.len())
+        };
         let mut best = 0;
         for (word, chars) in self.words.iter().zip(&self.chars) {
             let s = if word == term {
@@ -225,6 +230,12 @@ mod tests {
         let idx = index(&[("1", "Reunión", "presupuesto del proyecto"), ("2", "Otra", "nada")]);
         assert_eq!(idx.search("presupusto"), vec!["1"]);
         assert_eq!(idx.search("proyecot"), vec!["1"]);
+    }
+
+    #[test]
+    fn numbers_never_match_with_typos() {
+        let idx = index(&[("a", "", "factura 2023"), ("b", "", "factura 2024")]);
+        assert_eq!(idx.search("2024"), vec!["b"]);
     }
 
     #[test]
