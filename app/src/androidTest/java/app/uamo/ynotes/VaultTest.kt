@@ -61,7 +61,8 @@ class VaultTest {
         val decoded = VaultStore.photo(context, item.id, 4096)
         assertNotNull(decoded)
         assertEquals(640, decoded!!.width)
-        assertEquals(Color.MAGENTA, decoded.getPixel(10, 10))
+        // ImageDecoder gives GPU (HARDWARE) bitmaps: copy one to read a pixel.
+        assertEquals(Color.MAGENTA, decoded.copy(Bitmap.Config.ARGB_8888, false).getPixel(10, 10))
 
         // The list survives a reload (it is stored encrypted too), and delete removes the files.
         VaultStore.clearMemory()
