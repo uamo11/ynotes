@@ -1,5 +1,7 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.utils.AppearancePrefs
+import androidx.compose.runtime.collectAsState
 import android.os.SystemClock
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -252,10 +254,12 @@ fun HomeScreen(
                 )
 
                 val fabShape = RoundedCornerShape(20.dp)
+                val fabWithText by AppearancePrefs.fabWithText.collectAsState()
 
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .height(56.dp)
+                        .then(if (fabWithText) Modifier else Modifier.width(56.dp))
                         .scale(fabScale)
                         .clip(fabShape)
                         .background(accentBrush())
@@ -283,11 +287,26 @@ fun HomeScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Añadir Nota",
-                        tint = Color.White
-                    )
+                    if (fabWithText) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "Agregar nota",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    } else {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Añadir Nota",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
         }

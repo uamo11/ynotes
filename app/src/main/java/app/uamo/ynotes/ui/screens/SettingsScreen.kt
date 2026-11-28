@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import app.uamo.ynotes.utils.AppearancePrefs
 import app.uamo.ynotes.ui.theme.LocalAppTheme
 import app.uamo.ynotes.utils.PerformanceMode
 import androidx.compose.material.icons.filled.Memory
@@ -688,6 +689,50 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clickable { onThemeChanged(index) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal),
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(vertical = 10.dp),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
+
+                        // New note button: "+" or "+ Agregar nota"
+                        val fabWithText by AppearancePrefs.fabWithText.collectAsState()
+                        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                            Text(
+                                "Botón de nueva nota",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "El botón ancho es más fácil de mantener pulsado para entrar a la Zona Segura",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surface),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                listOf(false to "＋", true to "＋ Agregar nota").forEach { (withText, label) ->
+                                    val isSelected = fabWithText == withText
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { AppearancePrefs.setFabWithText(context, withText) },
                                         shape = RoundedCornerShape(12.dp),
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
                                     ) {

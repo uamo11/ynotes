@@ -21,6 +21,7 @@ import app.uamo.ynotes.ui.theme.YNotesTheme
 import app.uamo.ynotes.ui.theme.AppThemeType
 import app.uamo.ynotes.ui.theme.ThemePrefs
 import app.uamo.ynotes.utils.PerformanceMode
+import app.uamo.ynotes.utils.AppearancePrefs
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import app.uamo.ynotes.utils.SoundManager
@@ -35,6 +36,7 @@ class MainActivity : FragmentActivity() {
         window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
         pendingNavigateRoute = intent?.getStringExtra("navigate_route")
         PerformanceMode.init(applicationContext)
+        AppearancePrefs.init(applicationContext)
         SoundManager.init(applicationContext)
         setContent {
             val context = LocalContext.current
