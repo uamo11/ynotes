@@ -1,0 +1,6 @@
+- Safe Zone gallery: encrypted photos and videos, video thumbnails, smooth 4K playback
+- Smarter search (Rust core): ignores accents and case, tolerates typos, ranks results
+- White, Gray and AMOLED themes, and Ultra RAM mode
+- Backups V2: Argon2id and chunked encryption (old backups still restore)
+- Secret notes are never saved unencrypted
+- New app id uamo11.ynotes with a private signing key

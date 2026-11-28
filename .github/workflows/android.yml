@@ -192,20 +192,29 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository (release notes)
+        uses: actions/checkout@v4
+
       - name: Download APKs
         uses: actions/download-artifact@v4
         with:
           name: yNotes-apks-${{ github.sha }}
           path: apks
 
+      - name: Name the APKs after the version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          find apks -name '*.apk' | sort
+          cp "$(find apks -path '*release*' -name '*.apk' | head -n 1)" "yNotes-${TAG}.apk"
+          cp "$(find apks -path '*debug*' -name '*.apk' | head -n 1)" "yNotes-${TAG}-debug.apk"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: apks/**/*.apk
-          body: |
-            ## 📱 yNotes Release ${{ github.ref_name }}
-            - Búsqueda inteligente con núcleo en Rust: sin tildes ni mayúsculas, tolerante a errores y ordenada por relevancia.
-            - Bóveda cifrada AES-256-GCM que nunca guarda una nota secreta sin cifrar.
-            - Verificado en emulador Android con pruebas automáticas.
+          name: yNotes ${{ github.ref_name }}
+          files: |
+            yNotes-${{ github.ref_name }}.apk
+            yNotes-${{ github.ref_name }}-debug.apk
+          body_path: RELEASE_NOTES.md
           draft: false
           prerelease: false
