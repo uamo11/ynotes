@@ -1,0 +1,94 @@
+name: Memory probe (20 MB budget)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'perf/**' ]
+
+concurrency:
+  group: perf-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Memory per screen, Ultra RAM off/on
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Build debug and test APKs
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          chmod +x ./gradlew
+          ./gradlew assembleDebug assembleDebugAndroidTest
+          mkdir -p apk && cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/androidTest/debug/*.apk apk/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install emulator and system image
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "emulator" "platform-tools" "system-images;android-29;default;x86_64" > /dev/null
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Create emulator
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            -n ynotes -k "system-images;android-29;default;x86_64" -d pixel_6
+
+      - name: Probe memory on the emulator
+        timeout-minutes: 30
+        run: |
+          emulator -avd ynotes -no-snapshot -no-window -gpu swiftshader_indirect -noaudio \
+            -no-boot-anim -camera-back none > emulator.log 2>&1 &
+          bash tools/perf-probe.sh
+
+      - name: Summary
+        if: always()
+        run: |
+          { echo '### Memory per screen (KB, device-equivalent; budget 20 MB = 20480)'; echo '```';
+            column -s, -t < perf-probe/memory.csv 2>/dev/null || echo "no results"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-probe
+          path: |
+            perf-probe/report.txt
+            perf-probe/memory.csv
+            perf-probe/native_heap_*.txt
+            perf-probe/logcat.txt
+          retention-days: 7

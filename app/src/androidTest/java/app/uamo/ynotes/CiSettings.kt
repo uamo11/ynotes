@@ -24,6 +24,25 @@ class CiSettings {
         prefs.edit().apply {
             args.getString("theme")?.let { putString("APP_THEME_V2", it) }
             args.getString("ultraRam")?.let { putBoolean("ULTRA_RAM", it.toBoolean()) }
+            putBoolean("HAS_SEEN_WELCOME", true)
         }.commit()
+        // -e seedNotes N: N realistic notes, for memory measurements with a full list.
+        args.getString("seedNotes")?.toIntOrNull()?.let { count ->
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val now = System.currentTimeMillis()
+            val notes = (0 until count).map { i ->
+                app.uamo.ynotes.data.NoteEntity(
+                    id = "seed-$i",
+                    title = "Nota $i: ${listOf("Compras", "Viaje", "Trabajo", "Ideas", "Recetas")[i % 5]}",
+                    body = "# Título $i\n- [ ] tarea **importante** $i\n- [x] hecha\nTexto con _cursiva_ y `código` número $i.",
+                    createdAt = now - i * 60_000L,
+                    updatedAt = now - i * 60_000L,
+                    isPinned = i < 3
+                )
+            }
+            kotlinx.coroutines.runBlocking {
+                app.uamo.ynotes.data.NoteDatabase.getDatabase(context).noteDao().insertNotes(notes)
+            }
+        }
     }
 }

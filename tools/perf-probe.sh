@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Memory per screen, Ultra RAM off and on, as in OpenManager's probe. The metric is the app's
+# active memory: Java (Dalvik) + native heap allocations, median of 3 readings, minus the
+# emulator-only GL pipe buffers (libOpenglSystemCommon), which do not exist on a phone.
+# Budget: 20 MB per screen. Also: native heap by library and Java heap histograms.
+set -u
+
+PKG=uamo11.ynotes
+ACT="$PKG/app.uamo.ynotes.MainActivity"
+RUNNER="$PKG.test/androidx.test.runner.AndroidJUnitRunner"
+OUT=perf-probe
+mkdir -p "$OUT"
+REPORT="$OUT/report.txt"
+CSV="$OUT/memory.csv"
+: > "$REPORT"
+echo "mode,screen,start_ms,threads,pss_kb,java_kb,native_kb,graphics_kb,dalvik_alloc_kb,native_alloc_kb,app_alloc_kb" > "$CSV"
+
+log() { echo ">>> $*"; echo ">>> $*" >> "$REPORT"; }
+
+stop_emulator() {
+  adb emu kill > /dev/null 2>&1 || true
+  sleep 3
+  pkill -9 -f qemu-system > /dev/null 2>&1 || true
+}
+trap stop_emulator EXIT
+
+timeout 120 adb wait-for-device
+timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 2; done'
+adb root > /dev/null 2>&1 || true
+sleep 3
+timeout 60 adb wait-for-device
+for anim in window_animation_scale transition_animation_scale animator_duration_scale; do
+  adb shell settings put global "$anim" 0
+done
+
+adb install -r -t "$(find apk -name '*debug.apk' ! -name '*androidTest*' | head -n 1)"
+adb install -r -t "$(find apk -name '*androidTest*.apk' | head -n 1)"
+
+settings() { adb shell am instrument -w -e class app.uamo.ynotes.CiSettings "$@" "$RUNNER" > /dev/null; }
+
+LAST_START_MS="-"
+start() {
+  LAST_START_MS=$(adb shell am start -W -S -n "$ACT" "$@" | awk -F': ' '/TotalTime/ {gsub("\r", "", $2); print $2}')
+}
+
+measure() {
+  local mode="$1" screen="$2" samples="" mi pid threads
+  sleep 5
+  pid=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
+  threads=$(adb shell ls /proc/$pid/task 2>/dev/null | wc -l | tr -d ' ')
+  for i in 1 2 3; do
+    [ "$i" -gt 1 ] && sleep 2
+    mi=$(adb shell dumpsys meminfo "$PKG")
+    { echo "=== [$mode] $screen ($i) ==="; echo "$mi" | grep -E "Native Heap|Dalvik Heap|^ *TOTAL|Java Heap:|Native Heap:|Graphics:|Views:"; echo; } >> "$REPORT"
+    samples="$samples$(echo "$mi" | awk -v mode="$mode" -v scr="$screen" -v start="$LAST_START_MS" -v threads="${threads:-0}" '
+      /^ *Native Heap / && !nh { nh=1; nalloc=$(NF-1) }
+      /^ *Dalvik Heap / && !dh { dh=1; dalloc=$(NF-1) }
+      /^ *TOTAL / && !tt { tt=1; total=$2 }
+      /Java Heap:/ { java=$3 }
+      /Native Heap:/ { native=$3 }
+      /Graphics:/ { gfx=$2 }
+      END { printf "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n", mode, scr, start, threads, total, java, native, gfx, dalloc, nalloc, dalloc+nalloc }')
+"
+  done
+  printf "%s" "$samples" | grep -v '^$' | sort -t, -k11,11n | sed -n 2p >> "$CSV"
+}
+
+run_screens() {
+  local mode="$1"
+  start; measure "$mode" "Home (cold)"
+  adb shell input swipe 540 1800 540 400 120; sleep 0.5
+  adb shell input swipe 540 1800 540 400 120; sleep 0.5
+  adb shell input swipe 540 400 540 1800 120
+  LAST_START_MS="-"; measure "$mode" "Home (after scroll)"
+  start --es navigate_route "editor/public/seed-5"; measure "$mode" "Editor"
+  start --es navigate_route "settings/public"; measure "$mode" "Settings"
+  start --es navigate_route "trash"; measure "$mode" "Trash"
+}
+
+log "Seeding 200 notes"
+settings -e seedNotes 200 -e theme AMOLED -e ultraRam false
+
+log "Ultra RAM off"
+settings -e ultraRam false
+run_screens "normal"
+log "Ultra RAM on"
+settings -e ultraRam true
+run_screens "ultra-ram"
+
+log "Native heap by library (malloc debug, Ultra RAM on)"
+adb shell setprop wrap.$PKG LIBC_DEBUG_MALLOC_OPTIONS=backtrace
+for screen in home editor; do
+  adb shell am force-stop "$PKG"
+  if [ "$screen" = editor ]; then start --es navigate_route "editor/public/seed-5"; else start; fi
+  sleep 10
+  pid=$(adb shell pidof "$PKG" | tr -d '\r')
+  if [ -n "$pid" ]; then
+    timeout 120 adb shell am dumpheap -n "$pid" /data/local/tmp/nh_$screen.txt || echo "(native dump timed out: $screen)" >> "$REPORT"
+    sleep 5
+    adb pull /data/local/tmp/nh_$screen.txt "$OUT/native_heap_$screen.txt" > /dev/null 2>&1 || true
+    { echo "=== Native heap: $screen ==="; python3 -I tools/native_heap_summary.py "$OUT/native_heap_$screen.txt" 25 2>&1; echo; } >> "$REPORT"
+  fi
+done
+adb shell setprop wrap.$PKG "''"
+
+log "Java heap histograms (Ultra RAM on)"
+for screen in home editor settings; do
+  case "$screen" in
+    editor) start --es navigate_route "editor/public/seed-5" ;;
+    settings) start --es navigate_route "settings/public" ;;
+    *) start ;;
+  esac
+  sleep 6
+  pid=$(adb shell pidof "$PKG" | tr -d '\r')
+  timeout 120 adb shell am dumpheap "$pid" /data/local/tmp/$screen.hprof || echo "(java dump timed out: $screen)" >> "$REPORT"
+  sleep 6
+  adb pull /data/local/tmp/$screen.hprof "$OUT/$screen.hprof" > /dev/null 2>&1 || true
+  { echo "=== Java heap: $screen ==="; python3 -I tools/hprof_summary.py "$OUT/$screen.hprof" 30 android.graphics.Bitmap 2>&1; echo; } >> "$REPORT"
+done
+
+adb logcat -d > "$OUT/logcat.txt"
+grep -A 20 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60 >> "$REPORT" || true
+
+# Device-equivalent: minus the emulator's GL pipe buffers (absent on real phones).
+EMU_GL_KB=$(python3 -I tools/native_heap_summary.py "$OUT/native_heap_home.txt" 50 2>/dev/null \
+  | awk '/^--- By owning/{f=1} f && /libOpenglSystemCommon.so/ {printf "%d", $1 * 1024; exit}')
+EMU_GL_KB=${EMU_GL_KB:-0}
+log "Emulator GL pipe (left out of device-equivalent): ${EMU_GL_KB} KB"
+awk -F, -v emu="$EMU_GL_KB" 'NR==1 {print $0",device_kb,budget_20mb"; next}
+  {d=$11-emu; printf "%s,%d,%s\n", $0, d, (d <= 20480 ? "OK" : "OVER")}' "$CSV" > "$CSV.tmp" && mv "$CSV.tmp" "$CSV"
+echo
+column -s, -t < "$CSV" | tee -a "$REPORT"
