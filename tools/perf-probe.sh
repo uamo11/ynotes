@@ -38,6 +38,12 @@ adb install -r -t "$(find apk -name '*androidTest*.apk' | head -n 1)"
 
 settings() { adb shell am instrument -w -e class app.uamo.ynotes.CiSettings "$@" "$RUNNER" > /dev/null; }
 
+# As a phone has it after install: dex verified and mapped from disk, not interpreted from an
+# in-memory copy (which made the first screens measured ~70 MB heavier in PSS).
+compile_app() {
+  adb shell cmd package compile -m verify -f "$PKG" > /dev/null 2>&1 || true
+}
+
 LAST_START_MS="-"
 start() {
   LAST_START_MS=$(adb shell am start -W -S -n "$ACT" "$@" | awk -F': ' '/TotalTime/ {gsub("\r", "", $2); print $2}')
@@ -68,9 +74,10 @@ measure() {
 run_screens() {
   local mode="$1"
   start; measure "$mode" "Home (cold)"
-  adb shell input swipe 540 1800 540 400 120; sleep 0.5
-  adb shell input swipe 540 1800 540 400 120; sleep 0.5
-  adb shell input swipe 540 400 540 1800 120
+  adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
+  for _ in 1 2 3 4 5 6; do adb shell input swipe 540 1800 540 300 150; sleep 0.3; done
+  for _ in 1 2 3; do adb shell input swipe 540 300 540 1800 150; sleep 0.3; done
+  { echo "=== [$mode] scroll frames ==="; adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky frames|50th|90th|99th"; echo; } | tee -a "$OUT/frames.txt" >> "$REPORT"
   LAST_START_MS="-"; measure "$mode" "Home (after scroll)"
   start --es navigate_route "editor/public/seed-5"; measure "$mode" "Editor"
   start --es navigate_route "settings/public"; measure "$mode" "Settings"
@@ -80,6 +87,7 @@ run_screens() {
 log "Seeding 200 notes"
 settings -e seedNotes 200 -e theme AMOLED -e ultraRam false
 
+compile_app
 log "Ultra RAM off"
 settings -e ultraRam false
 run_screens "normal"

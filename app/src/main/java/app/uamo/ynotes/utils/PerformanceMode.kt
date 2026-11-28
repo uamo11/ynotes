@@ -43,5 +43,6 @@ object PerformanceMode {
     private fun applyBudgets(enabled: Boolean) {
         MediaManager.setUltraRam(enabled)
         AppCacheManager.setUltraRam(enabled)
+        setPreviewCacheUltraRam(enabled)
     }
 }

@@ -71,6 +71,14 @@ abstract class NoteDatabase : RoomDatabase() {
                     "ynotes_database"
                 )
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .apply {
+                    // Ultra RAM: one SQLite connection (TRUNCATE journal) instead of WAL's pool of
+                    // reader connections, each with its own page cache.
+                    val ultraRam = context.applicationContext
+                        .getSharedPreferences("yNotesPrefs", Context.MODE_PRIVATE)
+                        .getBoolean("ULTRA_RAM", false)
+                    if (ultraRam) setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                }
                 .build()
                 INSTANCE = instance
                 instance

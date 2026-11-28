@@ -79,7 +79,8 @@ jobs:
         if: always()
         run: |
           { echo '### Memory per screen (KB, device-equivalent; budget 20 MB = 20480)'; echo '```';
-            column -s, -t < perf-probe/memory.csv 2>/dev/null || echo "no results"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            column -s, -t < perf-probe/memory.csv 2>/dev/null || echo "no results"; echo '```';
+            echo '### Scroll frames (200 notes)'; echo '```'; cat perf-probe/frames.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         if: always()
@@ -89,6 +90,7 @@ jobs:
           path: |
             perf-probe/report.txt
             perf-probe/memory.csv
+            perf-probe/frames.txt
             perf-probe/native_heap_*.txt
             perf-probe/logcat.txt
           retention-days: 7

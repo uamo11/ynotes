@@ -25,6 +25,9 @@ fun parseMarkdown(text: String, baseColor: Color = MaterialTheme.colorScheme.onB
 }
 
 private val previewCache = android.util.LruCache<String, AnnotatedString>(128)
+
+/** Ultra RAM mode keeps fewer parsed previews (they are cheap to rebuild with the Rust parser). */
+fun setPreviewCacheUltraRam(enabled: Boolean) = previewCache.resize(if (enabled) 32 else 128)
 private val inlinePattern = Regex("(\\*\\*(.*?)\\*\\*)|((?<!\\*)\\*(?!\\*)(.*?)(?<!\\*)\\*(?!\\*)|_(.*?)_)|(~~(.*?)~~)|(`(.*?)`)")
 
 /**
