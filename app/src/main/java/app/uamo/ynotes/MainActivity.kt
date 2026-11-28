@@ -45,8 +45,9 @@ class MainActivity : FragmentActivity() {
             val themeTypeIndex = remember { mutableStateOf(ThemePrefs.load(sharedPref, systemIsDark).ordinal) }
             val currentTheme = AppThemeType.entries.getOrElse(themeTypeIndex.value) { AppThemeType.AMOLED }
             val ultraRam by PerformanceMode.ultraRam.collectAsState()
+            val accent by AppearancePrefs.accent.collectAsState()
 
-            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam) {
+            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam, accentArgb = accent) {
                 val notesViewModel: NotesViewModel = viewModel()
                 
                 androidx.compose.runtime.DisposableEffect(notesViewModel) {

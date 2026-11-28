@@ -147,21 +147,40 @@ fun AppSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: 
 /** Gradient accent, or a flat color in Ultra RAM mode. */
 @Composable
 fun accentBrush(gradient: Brush = AuroraPrimary): Brush =
-    if (LocalUltraRam.current) SolidColor(MaterialTheme.colorScheme.primary) else gradient
+    if (LocalUltraRam.current || !LocalDefaultAccent.current) SolidColor(MaterialTheme.colorScheme.primary) else gradient
+
+/** False when the user picked an accent other than the original violet (no violet gradients then). */
+val LocalDefaultAccent = compositionLocalOf { true }
+
+/** The accent to use: the chosen ARGB, or the phone's Material You color (API 31+) for 0. */
+@Composable
+private fun resolveAccent(argb: Long, dark: Boolean): Color {
+    if (argb != 0L) return Color(argb)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return if (android.os.Build.VERSION.SDK_INT >= 31) {
+        if (dark) androidx.compose.material3.dynamicDarkColorScheme(context).primary
+        else androidx.compose.material3.dynamicLightColorScheme(context).primary
+    } else {
+        PrimaryAccent
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YNotesTheme(
     themeType: AppThemeType = AppThemeType.AMOLED,
     ultraRam: Boolean = false,
+    accentArgb: Long = 0xFF8B5CF6,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when (themeType) {
+    val accent = resolveAccent(accentArgb, themeType.isDark)
+    val baseScheme = when (themeType) {
         AppThemeType.WHITE -> WhiteColorScheme
         AppThemeType.GRAY -> GrayColorScheme
         // Ultra RAM: opaque cards instead of translucent glass (no blending over the background).
         AppThemeType.AMOLED -> if (ultraRam) AmoledColorScheme.copy(surfaceVariant = AmoledFlatSurface) else AmoledColorScheme
     }
+    val colorScheme = baseScheme.copy(primary = accent)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -188,6 +207,7 @@ fun YNotesTheme(
         CompositionLocalProvider(
             LocalAppTheme provides themeType,
             LocalUltraRam provides ultraRam,
+            LocalDefaultAccent provides (accentArgb == 0xFF8B5CF6),
             // Ultra RAM: no ripple animations on every touch.
             LocalRippleConfiguration provides if (ultraRam) null else LocalRippleConfiguration.current,
             content = content

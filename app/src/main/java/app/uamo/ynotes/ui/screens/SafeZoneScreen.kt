@@ -1,7 +1,7 @@
 package app.uamo.ynotes.ui.screens
 
 import app.uamo.ynotes.ui.theme.appShape
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.ChevronRight
 import android.os.SystemClock
 import androidx.compose.animation.core.Spring
@@ -458,44 +458,31 @@ fun SafeZoneScreen(
 
             // Gallery folder: encrypted photos and videos
             if (app.uamo.ynotes.vault.VaultStore.isAvailable) {
-                Surface(
+                // A slim bar, no text: tap it and the gallery opens.
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(appShape(20.dp))
-                        .clickable { runSingleNav { SoundManager.playTap(); onGalleryClick() } },
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = appShape(20.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .height(36.dp)
+                        .clip(appShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { runSingleNav { SoundManager.playTap(); onGalleryClick() } }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Folder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Galería",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                "Fotos y vídeos cifrados",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = "Galería",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
@@ -813,6 +800,7 @@ private fun AppIconItem(
                 }
                 .padding(4.dp)
         ) {
+            val iconShape = appShape(if (iconSize > 50) 16.dp else 12.dp)
             if (iconBitmap != null) {
                 Image(
                     bitmap = iconBitmap,
@@ -821,7 +809,7 @@ private fun AppIconItem(
                         .size(iconSize.dp)
                         .graphicsLayer {
                             shadowElevation = 8.dp.toPx()
-                            shape = appShape(if (iconSize > 50) 16.dp else 12.dp)
+                            shape = iconShape
                             clip = true
                         }
                 )

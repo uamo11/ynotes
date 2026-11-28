@@ -87,7 +87,8 @@ class WidgetConfigurationActivity : ComponentActivity() {
             val currentTheme = ThemePrefs.load(sharedPrefs, isSystemInDarkTheme())
             val ultraRam = sharedPrefs.getBoolean(PerformanceMode.PREF_ULTRA_RAM, false)
 
-            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam) {
+            val accent = sharedPrefs.getLong("ACCENT_COLOR", 0xFF8B5CF6)
+            YNotesTheme(themeType = currentTheme, ultraRam = ultraRam, accentArgb = accent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

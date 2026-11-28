@@ -1,5 +1,6 @@
 package app.uamo.ynotes.ui.screens
 
+import androidx.compose.foundation.border
 import app.uamo.ynotes.ui.theme.AppSwitch
 import app.uamo.ynotes.ui.theme.LocalUltraRam
 import app.uamo.ynotes.ui.theme.appShape
@@ -79,7 +80,7 @@ fun SettingsScreen(
 
     val biometricManager = remember { BiometricManager.from(context) }
     val canAuthenticate = remember {
-        biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+        app.uamo.ynotes.utils.BiometricAuth.isAvailable(context)
     }
 
     val isSafeZoneCreated = currentPassword.isNotEmpty()
@@ -204,7 +205,8 @@ fun SettingsScreen(
     }
 
     // Ultra RAM: classic look, so no Material You dynamic colors either.
-    val colorScheme = if (isFromSafeZone || LocalUltraRam.current) MaterialTheme.colorScheme else dynamicColorScheme
+    // The app theme already carries the chosen accent (Settings used to force Material You here).
+    val colorScheme = MaterialTheme.colorScheme
 
     MaterialTheme(colorScheme = colorScheme) {
         Scaffold(
@@ -706,6 +708,55 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
+
+                        // Accent color
+                        val accent by AppearancePrefs.accent.collectAsState()
+                        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                            Text(
+                                "Color de la app",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                AppearancePrefs.ACCENTS.forEach { argb ->
+                                    val isSystem = argb == AppearancePrefs.ACCENT_SYSTEM
+                                    val swatch = if (isSystem) {
+                                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                                            androidx.compose.material3.dynamicLightColorScheme(context).primary
+                                        } else MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else Color(argb)
+                                    val selected = accent == argb
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(swatch)
+                                            .border(
+                                                if (selected) 3.dp else 0.dp,
+                                                if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                                CircleShape
+                                            )
+                                            .clickable { AppearancePrefs.setAccent(context, argb) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSystem) {
+                                            Text("M", color = Color.White, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                if (accent == AppearancePrefs.ACCENT_SYSTEM) "M = color del sistema (Material You)" else "Toca un color",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f), modifier = Modifier.padding(horizontal = 20.dp))
 

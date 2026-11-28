@@ -6,6 +6,7 @@ import app.uamo.ynotes.ui.theme.LocalUltraRam
 import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import app.uamo.ynotes.utils.BiometricAuth
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -89,87 +90,54 @@ fun AppNavigation(
         safeNavigate("safe_zone")
     }
 
-    // Full safe zone request (respects biometric setting)
-    val onRequestSafeZone: () -> Unit = {
-        if (isBiometricEnabled.value && activity != null) {
-            val biometricManager = BiometricManager.from(context)
-            val canAuth = biometricManager.canAuthenticate(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-            if (canAuth == BiometricManager.BIOMETRIC_SUCCESS) {
-                try {
-                    val biometricPrompt = BiometricPrompt(activity, executor,
-                        object : BiometricPrompt.AuthenticationCallback() {
-                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                super.onAuthenticationSucceeded(result)
-                                navigateToSafeZone()
-                            }
-                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                                super.onAuthenticationError(errorCode, errString)
-                                if (errorCode == BiometricPrompt.ERROR_HW_NOT_PRESENT ||
-                                    errorCode == BiometricPrompt.ERROR_HW_UNAVAILABLE ||
-                                    errorCode == BiometricPrompt.ERROR_NO_BIOMETRICS) {
-                                    navigateToSafeZone()
-                                }
-                            }
-                        })
-
-                    val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                        .setTitle("Zona Segura")
-                        .setSubtitle("Confirma tu identidad para acceder")
-                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-                        .build()
-
-                    biometricPrompt.authenticate(promptInfo)
-                } catch (e: Exception) {
+    // Asks for the fingerprint (or the screen lock as alternative) before opening the Safe Zone.
+    // With the fingerprint option on, the Safe Zone never opens without it: if the device cannot
+    // authenticate, it says so (the option can be turned off in Settings).
+    fun authenticateThenOpen(biometricOnlyFirst: Boolean) {
+        val act = activity
+        if (act == null) {
+            android.widget.Toast.makeText(context, "No se pudo pedir la huella", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val authenticators = (if (biometricOnlyFirst) BiometricAuth.biometricOnly(context) else null)
+            ?: BiometricAuth.biometricOrCredential(context)
+            ?: BiometricAuth.biometricOnly(context)
+        if (authenticators == null) {
+            android.widget.Toast.makeText(
+                context,
+                "La huella no está disponible: registra una huella o desactiva la opción en Ajustes",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        try {
+            val prompt = BiometricPrompt(act, executor, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
                     navigateToSafeZone()
                 }
-            } else {
-                navigateToSafeZone()
-            }
-        } else {
-            navigateToSafeZone()
+            })
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Zona Segura")
+                .setSubtitle("Confirma tu identidad para acceder")
+                .setAllowedAuthenticators(authenticators)
+                .apply { if (!BiometricAuth.allowsCredential(authenticators)) setNegativeButtonText("Cancelar") }
+                .build()
+            prompt.authenticate(info)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            android.widget.Toast.makeText(context, "No se pudo pedir la huella", android.widget.Toast.LENGTH_LONG).show()
         }
+    }
+
+    // Full safe zone request (respects biometric setting)
+    val onRequestSafeZone: () -> Unit = {
+        if (isBiometricEnabled.value) authenticateThenOpen(biometricOnlyFirst = false) else navigateToSafeZone()
     }
 
     // Biometric-only: skips password, goes straight to fingerprint
     val onRequestSafeZoneBiometric: () -> Unit = {
-        if (activity != null) {
-            val biometricManager = BiometricManager.from(context)
-            val canAuthStrong = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            val canAuthCredential = biometricManager.canAuthenticate(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-
-            if (canAuthStrong == BiometricManager.BIOMETRIC_SUCCESS) {
-                try {
-                    val biometricPrompt = BiometricPrompt(activity, executor,
-                        object : BiometricPrompt.AuthenticationCallback() {
-                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                                super.onAuthenticationSucceeded(result)
-                                navigateToSafeZone()
-                            }
-                        })
-
-                    val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                        .setTitle("Zona Segura")
-                        .setSubtitle("Confirma tu huella para acceder")
-                        .setNegativeButtonText("Cancelar")
-                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                        .build()
-
-                    biometricPrompt.authenticate(promptInfo)
-                } catch (e: Exception) {
-                    onRequestSafeZone()
-                }
-            } else if (canAuthCredential == BiometricManager.BIOMETRIC_SUCCESS) {
-                onRequestSafeZone()
-            } else {
-                navigateToSafeZone()
-            }
-        } else {
-            navigateToSafeZone()
-        }
+        authenticateThenOpen(biometricOnlyFirst = true)
     }
 
     LaunchedEffect(isSafeZoneUnlocked) {
