@@ -249,6 +249,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         deletedNotesDecryptedCache.clear()
         CryptoManager.clearKeyCache()
         safeSearchIndex.clear()
+        app.uamo.ynotes.vault.VaultStore.clearMemory()
         MediaManager.clearCache()
         MediaManager.cleanOrphanedTempFiles(getApplication())
         cancelAutoLock()

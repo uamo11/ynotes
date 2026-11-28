@@ -249,3 +249,171 @@ pub extern "system" fn Java_app_uamo_ynotes_core_NativeBackup_nativeDecrypt<'loc
     }));
     result.unwrap_or(BACKUP_IO)
 }
+
+// ── Safe Zone gallery (core/src/vault.rs) ────────────────────────────
+// Encrypt results: 0 ok, 2 bad key or data, 3 I/O error. Reader handles point to a
+// Mutex<vault::Reader>; Kotlin closes each one exactly once.
+
+type VaultHandle = Mutex<crate::vault::Reader>;
+
+fn vault_code(result: Result<(), crate::vault::VaultError>) -> jint {
+    match result {
+        Ok(()) => BACKUP_OK,
+        Err(crate::vault::VaultError::Io(_)) => BACKUP_IO,
+        Err(_) => BACKUP_WRONG_PASSWORD,
+    }
+}
+
+#[cfg(unix)]
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeEncryptFd<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    in_fd: jint,
+    plain_len: jlong,
+    out_path: JString<'local>,
+    key: jni::objects::JByteArray<'local>,
+    wrapped: jni::objects::JByteArray<'local>,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| -> jint {
+        let Ok(path) = env.get_string(&out_path).map(String::from) else { return BACKUP_IO };
+        let Ok(key) = env.convert_byte_array(&key).map(zeroize::Zeroizing::new) else { return BACKUP_IO };
+        let Ok(wrapped) = env.convert_byte_array(&wrapped) else { return BACKUP_IO };
+        let Ok(output) = std::fs::File::create(&path) else { return BACKUP_IO };
+        let mut input = borrowed_file(in_fd);
+        let code = vault_code(crate::vault::encrypt(
+            std::io::BufReader::new(&mut *input),
+            plain_len.max(0) as u64,
+            std::io::BufWriter::new(output),
+            &key,
+            &wrapped,
+        ));
+        if code != BACKUP_OK {
+            let _ = std::fs::remove_file(&path);
+        }
+        code
+    }))
+    .unwrap_or(BACKUP_IO)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeEncryptBytes<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    data: jni::objects::JByteArray<'local>,
+    out_path: JString<'local>,
+    key: jni::objects::JByteArray<'local>,
+    wrapped: jni::objects::JByteArray<'local>,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| -> jint {
+        let Ok(path) = env.get_string(&out_path).map(String::from) else { return BACKUP_IO };
+        let Ok(data) = env.convert_byte_array(&data).map(zeroize::Zeroizing::new) else { return BACKUP_IO };
+        let Ok(key) = env.convert_byte_array(&key).map(zeroize::Zeroizing::new) else { return BACKUP_IO };
+        let Ok(wrapped) = env.convert_byte_array(&wrapped) else { return BACKUP_IO };
+        let Ok(output) = std::fs::File::create(&path) else { return BACKUP_IO };
+        let code = vault_code(crate::vault::encrypt(
+            data.as_slice(),
+            data.len() as u64,
+            std::io::BufWriter::new(output),
+            &key,
+            &wrapped,
+        ));
+        if code != BACKUP_OK {
+            let _ = std::fs::remove_file(&path);
+        }
+        code
+    }))
+    .unwrap_or(BACKUP_IO)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeWrappedKey<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    path: JString<'local>,
+) -> jni::sys::jbyteArray {
+    catch_unwind(AssertUnwindSafe(|| {
+        let Ok(path) = env.get_string(&path).map(String::from) else { return std::ptr::null_mut() };
+        match crate::vault::wrapped_key(&path) {
+            Ok(bytes) => env.byte_array_from_slice(&bytes).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut()),
+            Err(_) => std::ptr::null_mut(),
+        }
+    }))
+    .unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeOpen<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    path: JString<'local>,
+    key: jni::objects::JByteArray<'local>,
+) -> jlong {
+    catch_unwind(AssertUnwindSafe(|| -> jlong {
+        let Ok(path) = env.get_string(&path).map(String::from) else { return 0 };
+        let Ok(key) = env.convert_byte_array(&key).map(zeroize::Zeroizing::new) else { return 0 };
+        match crate::vault::Reader::open(&path, &key) {
+            Ok(reader) => Box::into_raw(Box::new(Mutex::new(reader))) as jlong,
+            Err(_) => 0,
+        }
+    }))
+    .unwrap_or(0)
+}
+
+fn with_vault<R>(handle: jlong, f: impl FnOnce(&mut crate::vault::Reader) -> R) -> Option<R> {
+    if handle == 0 {
+        return None;
+    }
+    // SAFETY: a non-zero handle comes from nativeOpen and is used until nativeClose.
+    let reader = unsafe { &*(handle as *const VaultHandle) };
+    let mut guard = reader.lock().unwrap_or_else(|p| p.into_inner());
+    Some(f(&mut guard))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeLength(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) -> jlong {
+    catch_unwind(|| with_vault(handle, |r| r.len() as jlong).unwrap_or(-1)).unwrap_or(-1)
+}
+
+/// Reads into `buf[off..off+len]`; returns the bytes read, 0 at the end, -1 on error.
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeReadAt<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    offset: jlong,
+    buf: jni::objects::JByteArray<'local>,
+    off: jint,
+    len: jint,
+) -> jint {
+    catch_unwind(AssertUnwindSafe(|| -> jint {
+        if offset < 0 || off < 0 || len < 0 {
+            return -1;
+        }
+        let mut tmp = zeroize::Zeroizing::new(vec![0u8; len as usize]);
+        let Some(Ok(n)) = with_vault(handle, |r| r.read_at(offset as u64, &mut tmp)) else { return -1 };
+        // SAFETY: u8 and i8 have the same layout.
+        let signed: &[i8] = unsafe { std::slice::from_raw_parts(tmp.as_ptr() as *const i8, n) };
+        match env.set_byte_array_region(&buf, off, signed) {
+            Ok(()) => n as jint,
+            Err(_) => -1,
+        }
+    }))
+    .unwrap_or(-1)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeVault_nativeClose(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) {
+    if handle != 0 {
+        // SAFETY: see with_vault; Kotlin forgets the handle after this call.
+        drop(unsafe { Box::from_raw(handle as *mut VaultHandle) });
+    }
+}

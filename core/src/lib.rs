@@ -3,5 +3,6 @@
 pub mod backup;
 pub mod markdown;
 pub mod search;
+pub mod vault;
 
 mod jni_api;

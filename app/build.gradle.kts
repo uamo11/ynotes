@@ -120,6 +120,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2")
     implementation("androidx.lifecycle:lifecycle-process:2.6.2")
     
+    // Safe Zone gallery: video playback with hardware decoders (1.4.x: compileSdk 34)
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
+
     // Room
     val room_version = "2.6.0"
     implementation("androidx.room:room-runtime:$room_version")

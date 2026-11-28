@@ -302,7 +302,27 @@ fun AppNavigation(
                     },
                     onTrashClick = {
                         safeNavigate("trash", backStackEntry)
+                    },
+                    onGalleryClick = {
+                        safeNavigate("vault_gallery", backStackEntry)
                     }
+                )
+            }
+
+            sharedComposable("vault_gallery") { backStackEntry ->
+                app.uamo.ynotes.vault.VaultGalleryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { item -> safeNavigate("vault_view/${item.id}", backStackEntry) }
+                )
+            }
+
+            sharedComposable(
+                route = "vault_view/{itemId}",
+                arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                app.uamo.ynotes.vault.VaultViewerScreen(
+                    itemId = backStackEntry.arguments?.getString("itemId") ?: "",
+                    onBack = { navController.popBackStack() }
                 )
             }
 
