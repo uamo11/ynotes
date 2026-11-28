@@ -102,7 +102,7 @@ jobs:
     name: Emulator tests & screenshots
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -144,6 +144,7 @@ jobs:
           script: echo "Emulator snapshot created"
 
       - name: Run tests on the emulator
+        timeout-minutes: 10
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29

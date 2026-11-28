@@ -9,6 +9,15 @@ ACTIVITY="$PKG/app.uamo.ynotes.MainActivity"
 OUT=ci-output
 mkdir -p "$OUT/screenshots"
 
+# Shut the emulator down ourselves: when it was resumed from a snapshot, the action's own
+# shutdown can hang until the job times out (it did, for 18 minutes after all checks passed).
+stop_emulator() {
+  adb emu kill > /dev/null 2>&1 || true
+  sleep 3
+  pkill -9 -f qemu-system > /dev/null 2>&1 || true
+}
+trap stop_emulator EXIT
+
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
 
