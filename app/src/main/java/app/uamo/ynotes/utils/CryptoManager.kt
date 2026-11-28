@@ -13,6 +13,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+/** Thrown when a note cannot be encrypted. Callers must not store the plaintext. */
+class CryptoException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
 object CryptoManager {
     private const val ALGORITHM = "AES"
     private const val BLOCK_MODE = "GCM"
@@ -38,13 +41,16 @@ object CryptoManager {
     fun getSecretKey(): SecretKey {
         cachedKey?.let { return it }
 
+        // The in-memory fallback key exists only for JVM unit tests, where AndroidKeyStore is
+        // missing. On a device a KeyStore error must surface: a temporary key would be lost when
+        // the process dies, and every note encrypted with it would become unreadable.
         val key = if (isAndroidKeyStoreAvailable) {
             try {
                 val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                 val existingKey = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
                 existingKey?.secretKey ?: createAndroidKeyStoreKey()
             } catch (e: Exception) {
-                getOrCreateFallbackKey()
+                throw CryptoException("Android KeyStore unavailable", e)
             }
         } else {
             getOrCreateFallbackKey()
@@ -85,13 +91,15 @@ object CryptoManager {
         return generated
     }
 
+    /** Fails closed: throws [CryptoException] instead of ever returning the plaintext. */
     fun encrypt(text: String): String {
         if (text.isBlank()) return text
         return try {
             encryptWithKey(text, getSecretKey())
+        } catch (e: CryptoException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
-            text
+            throw CryptoException("Encryption failed", e)
         }
     }
 
@@ -125,15 +133,16 @@ object CryptoManager {
     }
 
     /**
-     * Batch-encrypt title and body in one pass.
+     * Batch-encrypt title and body in one pass. Fails closed like [encrypt].
      */
     fun encryptFields(title: String, body: String): Pair<String, String> {
         return try {
             val key = getSecretKey()
             Pair(encryptWithKey(title, key), encryptWithKey(body, key))
+        } catch (e: CryptoException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
-            Pair(title, body)
+            throw CryptoException("Encryption failed", e)
         }
     }
 

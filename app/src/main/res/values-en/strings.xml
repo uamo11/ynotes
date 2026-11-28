@@ -15,4 +15,5 @@
     <string name="save">Save</string>
     <string name="saved">Saved</string>
     <string name="saving">Saving…</string>
+    <string name="encrypt_failed">Could not encrypt the secret note. It was not saved, so it is never left unprotected.</string>
 </resources>

@@ -75,6 +75,34 @@ android {
     }
 }
 
+// ── Rust core (core/) ────────────────────────────────────────────────
+// Builds libynotes_core.so for each ABI with cargo-ndk into src/main/jniLibs before every build.
+// Needs Rust, the Android targets and cargo-ndk (see README). Pass -Pynotes.skipRust=true to
+// build without it: the app then falls back to its plain Kotlin search.
+val rustAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+val skipRust = (findProperty("ynotes.skipRust") as String?)?.toBoolean() == true
+val jniLibsDir = file("src/main/jniLibs")
+
+val cargoBuild by tasks.registering(Exec::class) {
+    group = "rust"
+    description = "Builds the Rust core for Android with cargo-ndk"
+    onlyIf { !skipRust }
+    workingDir = rootProject.file("core")
+    commandLine(
+        buildList {
+            addAll(listOf("cargo", "ndk"))
+            rustAbis.forEach { addAll(listOf("-t", it)) }
+            addAll(listOf("-P", "24", "-o", jniLibsDir.absolutePath, "build", "--release"))
+        }
+    )
+    inputs.dir(rootProject.file("core/src"))
+    inputs.file(rootProject.file("core/Cargo.toml"))
+    inputs.file(rootProject.file("core/Cargo.lock"))
+    outputs.dir(jniLibsDir)
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(cargoBuild) }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")

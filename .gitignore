@@ -18,3 +18,7 @@ local.properties
 *.keystore
 keystore_base64.txt
 .agents/
+
+# Rust core build output
+core/target/
+app/src/main/jniLibs/

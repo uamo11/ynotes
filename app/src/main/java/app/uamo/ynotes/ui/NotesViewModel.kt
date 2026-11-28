@@ -23,6 +23,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import app.uamo.ynotes.utils.AppIconManager
 import app.uamo.ynotes.utils.CryptoManager
+import app.uamo.ynotes.utils.CryptoException
+import app.uamo.ynotes.core.NoteSearchIndex
+import android.widget.Toast
 import app.uamo.ynotes.utils.MediaManager
 import app.uamo.ynotes.utils.SoundManager
 import app.uamo.ynotes.widget.YNotesWidgetReceiver
@@ -92,6 +95,9 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     // FILTER STATE
     // ──────────────────────────────────────────────
     val homeSearchQuery = MutableStateFlow("")
+    // Rust-backed search (see core/). The Safe Zone has its own index, cleared when it locks.
+    private val homeSearchIndex = NoteSearchIndex()
+    private val safeSearchIndex = NoteSearchIndex()
     val homeSortOrder = MutableStateFlow(app.uamo.ynotes.data.SortOrder.DATE_MODIFIED_DESC)
     
     val safeSearchQuery = MutableStateFlow("")
@@ -105,12 +111,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         homeSearchQuery,
         homeSortOrder
     ) { notes, query, order ->
-        val filtered = if (query.isBlank()) notes
-        else notes.filter {
-            it.title.contains(query, ignoreCase = true) ||
-            it.body.contains(query, ignoreCase = true)
-        }
-        filtered.applySortOrder(order)
+        homeSearchIndex.search(notes, notes.applySortOrder(order), query)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -142,13 +143,9 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         safeSortOrder
     ) { unlocked, notes, query, order ->
         if (unlocked) {
-            val filtered = if (query.isBlank()) notes
-            else notes.filter {
-                it.title.contains(query, ignoreCase = true) ||
-                it.body.contains(query, ignoreCase = true)
-            }
-            filtered.applySortOrder(order)
+            safeSearchIndex.search(notes, notes.applySortOrder(order), query)
         } else {
+            safeSearchIndex.clear()
             emptyList()
         }
     }.stateIn(
@@ -251,6 +248,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         decryptedSecretNotesCache.clear()
         deletedNotesDecryptedCache.clear()
         CryptoManager.clearKeyCache()
+        safeSearchIndex.clear()
         MediaManager.clearCache()
         MediaManager.cleanOrphanedTempFiles(getApplication())
         cancelAutoLock()
@@ -316,7 +314,20 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         
         viewModelScope.launch(Dispatchers.Default) {
             val (finalTitle, finalBody) = if (isSecret) {
-                CryptoManager.encryptFields(title, body)
+                try {
+                    CryptoManager.encryptFields(title, body)
+                } catch (e: CryptoException) {
+                    // Never store a secret note in plaintext: keep the old version and tell the user.
+                    e.printStackTrace()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            getApplication(),
+                            app.uamo.ynotes.R.string.encrypt_failed,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
             } else {
                 Pair(title, body)
             }
@@ -495,5 +506,11 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
                 sharedPrefs.edit().putStringSet("HIDDEN_APPS", updated).apply()
             }
         } catch (_: Exception) {}
+    }
+
+    override fun onCleared() {
+        homeSearchIndex.close()
+        safeSearchIndex.close()
+        super.onCleared()
     }
 }
