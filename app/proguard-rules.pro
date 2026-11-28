@@ -9,3 +9,9 @@
 
 # Rust core: JNI looks up these classes and native methods by name.
 -keepclasseswithmembernames class app.uamo.ynotes.core.** { native <methods>; }
+
+# Backups: keep the manifest's field names stable across versions (Gson reads them by name).
+-keep class app.uamo.ynotes.utils.BackupManager$BackupManifest { *; }
+# Gson TypeToken needs the generic signature, which R8 full mode strips otherwise.
+-keepattributes Signature
+-keep class * extends com.google.gson.reflect.TypeToken

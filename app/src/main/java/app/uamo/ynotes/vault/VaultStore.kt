@@ -11,8 +11,8 @@ import android.util.LruCache
 import android.util.Size
 import app.uamo.ynotes.core.NativeVault
 import app.uamo.ynotes.utils.PerformanceMode
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,8 +43,12 @@ object VaultStore {
     private const val INDEX = "index.yv"
     private const val THUMB_PX = 360
 
-    private val gson = Gson()
     private val _items = MutableStateFlow<List<VaultItem>>(emptyList())
+
+    /** Why the last import of a file failed, to show it to the user. */
+    @Volatile
+    var lastError: String? = null
+        private set
     val items: StateFlow<List<VaultItem>> = _items.asStateFlow()
 
     private val thumbCache = object : LruCache<String, Bitmap>(16 * 1024) {
@@ -61,9 +65,8 @@ object VaultStore {
         val index = File(dir(context), INDEX)
         _items.value = if (!index.exists()) emptyList() else try {
             VaultFile.open(index).use { f ->
-                val json = String(f.readAll(), Charsets.UTF_8)
-                gson.fromJson<List<VaultItem>>(json, object : TypeToken<List<VaultItem>>() {}.type)
-            } ?: emptyList()
+                decodeIndex(String(f.readAll(), Charsets.UTF_8))
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
@@ -82,7 +85,7 @@ object VaultStore {
 
     private fun saveIndex(context: Context, list: List<VaultItem>) {
         val tmp = File(dir(context), "$INDEX.tmp")
-        encryptBytes(gson.toJson(list).toByteArray(Charsets.UTF_8), tmp)
+        encryptBytes(encodeIndex(list).toByteArray(Charsets.UTF_8), tmp)
         if (!tmp.renameTo(File(dir(context), INDEX))) throw IOException("Could not save the gallery index")
         _items.value = list
     }
@@ -91,16 +94,35 @@ object VaultStore {
     suspend fun import(context: Context, uris: List<Uri>): Int = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val added = mutableListOf<VaultItem>()
+        lastError = null
         for (uri in uris) {
             val id = UUID.randomUUID().toString()
             val data = dataFile(context, id)
             try {
                 val mime = resolver.getType(uri) ?: "application/octet-stream"
                 val isVideo = mime.startsWith("video/")
-                val pfd = resolver.openFileDescriptor(uri, "r") ?: continue
+                val pfd = resolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot open $uri")
                 val size = pfd.use { fd ->
                     val size = fd.statSize
-                    if (size < 0) throw IOException("Unknown file size")
+                    if (size < 0) {
+                        // Size unknown (e.g. a cloud photo): read it into memory and encrypt that.
+                        val bytes = resolver.openInputStream(uri)?.use { input ->
+                            val out = ByteArrayOutputStream()
+                            val buf = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > 512L * 1024 * 1024) throw IOException("File too large")
+                                out.write(buf, 0, n)
+                            }
+                            out.toByteArray()
+                        } ?: throw IOException("Cannot read $uri")
+                        encryptBytes(bytes, data)
+                        bytes.fill(0)
+                        return@use bytes.size.toLong()
+                    }
                     val (key, wrapped) = VaultKeys.newFileKey()
                     try {
                         val code = NativeVault.nativeEncryptFd(fd.fd, size, data.absolutePath, key, wrapped)
@@ -128,6 +150,7 @@ object VaultStore {
                 added += VaultItem(id, isVideo, mime, System.currentTimeMillis(), duration, size)
             } catch (e: Exception) {
                 e.printStackTrace()
+                lastError = e.message ?: e.javaClass.simpleName
                 data.delete()
                 thumbFile(context, id).delete()
             }
@@ -186,6 +209,36 @@ object VaultStore {
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    // The index is written by hand with org.json: Gson reflection broke in release builds, where
+    // R8 renames VaultItem's fields and strips the generic type of TypeToken.
+    internal fun encodeIndex(list: List<VaultItem>): String = JSONArray().apply {
+        list.forEach { item ->
+            put(JSONObject().apply {
+                put("id", item.id)
+                put("isVideo", item.isVideo)
+                put("mime", item.mime)
+                put("addedAt", item.addedAt)
+                put("durationMs", item.durationMs)
+                put("sizeBytes", item.sizeBytes)
+            })
+        }
+    }.toString()
+
+    internal fun decodeIndex(json: String): List<VaultItem> {
+        val array = JSONArray(json)
+        return (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            VaultItem(
+                id = o.getString("id"),
+                isVideo = o.optBoolean("isVideo"),
+                mime = o.optString("mime"),
+                addedAt = o.optLong("addedAt"),
+                durationMs = o.optLong("durationMs"),
+                sizeBytes = o.optLong("sizeBytes")
+            )
         }
     }
 

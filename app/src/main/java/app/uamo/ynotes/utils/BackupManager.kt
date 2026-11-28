@@ -45,6 +45,32 @@ object BackupManager {
         data class Error(val message: String) : BackupResult()
     }
 
+    /**
+     * Reads a backup manifest whatever its field names. Release builds before 1.1.2 let R8 rename
+     * BackupManifest's fields, so each version wrote different keys ("notes" could be "d"). The
+     * lists are recognised by their items instead: notes have "body", hidden apps have
+     * "packageName", notebooks have "name" (those entity classes always kept their names).
+     */
+    internal fun parseManifest(json: String): BackupManifest? {
+        val root = com.google.gson.JsonParser.parseString(json)
+        if (!root.isJsonObject) return null
+        val gson = Gson()
+        var notes = emptyList<NoteEntity>()
+        var books = emptyList<BookEntity>()
+        var apps = emptyList<HiddenAppEntity>()
+        for ((_, value) in root.asJsonObject.entrySet()) {
+            if (!value.isJsonArray) continue
+            val array = value.asJsonArray
+            val first = array.firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+            when {
+                first.has("body") -> notes = array.map { gson.fromJson(it, NoteEntity::class.java) }
+                first.has("packageName") -> apps = array.map { gson.fromJson(it, HiddenAppEntity::class.java) }
+                first.has("name") -> books = array.map { gson.fromJson(it, BookEntity::class.java) }
+            }
+        }
+        return BackupManifest(noteCount = notes.size, notes = notes, books = books, hiddenApps = apps)
+    }
+
     private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -288,9 +314,7 @@ object BackupManager {
 
                     when {
                         entryName == "manifest.json" -> {
-                            val reader = InputStreamReader(zis, Charsets.UTF_8)
-                            val type = object : TypeToken<BackupManifest>() {}.type
-                            manifest = Gson().fromJson(reader, type)
+                            manifest = parseManifest(InputStreamReader(zis, Charsets.UTF_8).readText())
                         }
                         entryName.startsWith("media/") -> {
                             // Restore public media file

@@ -84,11 +84,12 @@ fun VaultGalleryScreen(onBack: () -> Unit, onOpen: (VaultItem) -> Unit) {
         scope.launch {
             val added = VaultStore.import(context, uris)
             importing = false
-            Toast.makeText(
-                context,
-                "$added de ${uris.size} añadidos y cifrados. Los originales siguen en tu galería: bórralos allí si quieres.",
-                Toast.LENGTH_LONG
-            ).show()
+            val message = if (added == uris.size) {
+                "$added añadidos y cifrados. Los originales siguen en tu galería: bórralos allí si quieres."
+            } else {
+                "$added de ${uris.size} añadidos. Error: ${VaultStore.lastError ?: "desconocido"}"
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 
