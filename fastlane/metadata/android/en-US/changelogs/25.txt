@@ -1,0 +1,3 @@
+- Opening a large photo in the gallery no longer closes the app
+- Gallery thumbnails as a horizontal strip
+- Crash report you can copy after an unexpected close

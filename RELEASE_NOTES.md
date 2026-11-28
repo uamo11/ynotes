@@ -1,9 +1,8 @@
-## 📱 yNotes v1.1.2
+## 📱 yNotes v1.1.3
 
 ### 🖼️ Galería
-- **Arreglado:** las fotos añadidas desaparecían al volver a abrir la galería. Solo pasaba en el APK instalado (release): el optimizador R8 renombraba los campos de la lista de la galería y no se podía volver a leer.
-- La galería ya no abre otra pantalla: la barra se **despliega hacia abajo** dentro de la Zona Segura, con miniaturas pequeñas (fotos y vídeos con su duración).
-- Las fotos de la nube (sin tamaño conocido) también se pueden añadir, y si algo falla el aviso dice el motivo.
+- **Arreglado:** abrir una foto grande cerraba la app. El visor la cargaba al doble del tamaño de la pantalla y Android no deja dibujar imágenes de más de ~100 MB; ahora se carga al tamaño de tu pantalla.
+- Miniaturas en una **tira horizontal** tipo carrete (redondeadas, con un botón + al principio). Los vídeos llevan icono de play y su duración. Solo se cargan las miniaturas visibles.
 
-### 💾 Copias de seguridad
-- **Arreglado:** una copia hecha con otra versión podía no restaurarse, porque cada versión guardaba el manifiesto con nombres de campo distintos. Ahora se lee cualquier copia anterior, también las de la app antigua (`y.notes`).
+### 🛟 Informe de errores
+- Si la app se cierra por un error, al abrirla de nuevo puedes **copiar el informe** (versión, Android, móvil y el error) y enviarlo para que se arregle.
