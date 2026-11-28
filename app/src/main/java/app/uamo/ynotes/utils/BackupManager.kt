@@ -20,6 +20,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import app.uamo.ynotes.core.NativeBackup
 
 object BackupManager {
 
@@ -137,7 +138,19 @@ object BackupManager {
                 }
             }
 
-            // Step 2: Encrypt the entire ZIP archive with PBKDF2 + AES-256-GCM
+            // Step 2: Encrypt the ZIP. Rust core: format V2 (Argon2id, AES-256-GCM in chunks).
+            if (NativeBackup.isAvailable) {
+                val pfd = context.contentResolver.openFileDescriptor(destinationUri, "wt")
+                    ?: return@withContext BackupResult.Error("No se pudo abrir el archivo de destino para escritura.")
+                val code = pfd.use { NativeBackup.encrypt(tempZipFile, it.fd, password) }
+                return@withContext if (code == NativeBackup.OK) {
+                    BackupResult.Success(manifest.noteCount, manifest.books.size)
+                } else {
+                    BackupResult.Error("Error al cifrar la copia de seguridad.")
+                }
+            }
+
+            // Fallback without the native library: format V1 (PBKDF2 + AES-256-GCM)
             val random = SecureRandom()
             val salt = ByteArray(SALT_LENGTH_BYTES).also { random.nextBytes(it) }
             val iv = ByteArray(IV_LENGTH_BYTES).also { random.nextBytes(it) }
@@ -200,10 +213,26 @@ object BackupManager {
             // Read and verify header
             val headerBytes = ByteArray(MAGIC_HEADER.length)
             val bytesReadHeader = inputStream.read(headerBytes)
-            if (bytesReadHeader != MAGIC_HEADER.length || String(headerBytes, Charsets.UTF_8) != MAGIC_HEADER) {
+            val header = if (bytesReadHeader == MAGIC_HEADER.length) String(headerBytes, Charsets.UTF_8) else ""
+            if (header == NativeBackup.MAGIC_V2) {
+                // Format V2: decrypted by the Rust core, reading the file from the start.
+                inputStream.close()
+                if (!NativeBackup.isAvailable) {
+                    return@withContext BackupResult.Error("Esta copia necesita una versión más nueva de yNotes.")
+                }
+                val pfd = context.contentResolver.openFileDescriptor(sourceUri, "r")
+                    ?: return@withContext BackupResult.Error("No se pudo abrir el archivo de respaldo seleccionado.")
+                when (pfd.use { NativeBackup.decrypt(it.fd, tempZipFile, password) }) {
+                    NativeBackup.OK -> Unit
+                    NativeBackup.WRONG_PASSWORD ->
+                        return@withContext BackupResult.Error("Contraseña incorrecta o archivo de copia dañado.")
+                    else ->
+                        return@withContext BackupResult.Error("No se pudo leer la copia de seguridad.")
+                }
+            } else if (header != MAGIC_HEADER) {
                 inputStream.close()
                 return@withContext BackupResult.Error("Formato no válido. El archivo no es una copia de seguridad válida de yNotes.")
-            }
+            } else {
 
             // Read Salt
             val salt = ByteArray(SALT_LENGTH_BYTES)
@@ -245,6 +274,7 @@ object BackupManager {
                 return@withContext BackupResult.Error("Contraseña incorrecta o archivo de copia dañado.")
             } finally {
                 inputStream.close()
+            }
             }
 
             // Step 3: Extract ZIP and parse manifest

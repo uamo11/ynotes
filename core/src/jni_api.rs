@@ -1,4 +1,4 @@
-//! JNI entry points for `app.uamo.ynotes.core.NoteSearchIndex` and `NativeMarkdown`.
+//! JNI entry points for `app.uamo.ynotes.core`: NoteSearchIndex, NativeMarkdown and NativeBackup.
 //!
 //! The Kotlin object owns a handle: a pointer to a `Mutex<SearchIndex>` created by `nativeNew`
 //! and released by `nativeFree`. Panics never cross into the JVM: they become a
@@ -169,4 +169,83 @@ pub extern "system" fn Java_app_uamo_ynotes_core_NativeMarkdown_nativePreview<'l
             std::ptr::null_mut()
         }
     }
+}
+
+// ── Backups (core/src/backup.rs) ─────────────────────────────────────
+// Results: 0 ok, 1 not a V2 backup, 2 wrong password or damaged file, 3 I/O error.
+// The file descriptors belong to Kotlin (ParcelFileDescriptor): Rust never closes them.
+
+const BACKUP_OK: jint = 0;
+const BACKUP_NOT_V2: jint = 1;
+const BACKUP_WRONG_PASSWORD: jint = 2;
+const BACKUP_IO: jint = 3;
+
+#[cfg(unix)]
+fn borrowed_file(fd: jint) -> std::mem::ManuallyDrop<std::fs::File> {
+    use std::os::fd::FromRawFd;
+    // SAFETY: Kotlin keeps the descriptor open for the whole call; ManuallyDrop never closes it.
+    std::mem::ManuallyDrop::new(unsafe { std::fs::File::from_raw_fd(fd) })
+}
+
+fn backup_code(result: Result<(), crate::backup::BackupError>) -> jint {
+    use crate::backup::BackupError::*;
+    match result {
+        Ok(()) => BACKUP_OK,
+        Err(NotV2) => BACKUP_NOT_V2,
+        Err(WrongPasswordOrCorrupt) => BACKUP_WRONG_PASSWORD,
+        Err(Io(_)) => BACKUP_IO,
+    }
+}
+
+#[cfg(unix)]
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeBackup_nativeEncrypt<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    in_path: JString<'local>,
+    out_fd: jint,
+    password: jni::objects::JByteArray<'local>,
+) -> jint {
+    let result = catch_unwind(AssertUnwindSafe(|| -> jint {
+        let Ok(path) = env.get_string(&in_path).map(String::from) else { return BACKUP_IO };
+        let Ok(pw) = env.convert_byte_array(&password).map(zeroize::Zeroizing::new) else { return BACKUP_IO };
+        let Ok(input) = std::fs::File::open(path) else { return BACKUP_IO };
+        let mut out = borrowed_file(out_fd);
+        let writer = std::io::BufWriter::new(&mut *out);
+        backup_code(crate::backup::encrypt(
+            std::io::BufReader::new(input),
+            writer,
+            &pw,
+            crate::backup::DEFAULT_PARAMS,
+        ))
+    }));
+    result.unwrap_or(BACKUP_IO)
+}
+
+#[cfg(unix)]
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeBackup_nativeDecrypt<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    in_fd: jint,
+    out_path: JString<'local>,
+    password: jni::objects::JByteArray<'local>,
+) -> jint {
+    let result = catch_unwind(AssertUnwindSafe(|| -> jint {
+        let Ok(path) = env.get_string(&out_path).map(String::from) else { return BACKUP_IO };
+        let Ok(pw) = env.convert_byte_array(&password).map(zeroize::Zeroizing::new) else { return BACKUP_IO };
+        let Ok(output) = std::fs::File::create(&path) else { return BACKUP_IO };
+        let mut input = borrowed_file(in_fd);
+        let code = backup_code(crate::backup::decrypt(
+            std::io::BufReader::new(&mut *input),
+            std::io::BufWriter::new(output),
+            &pw,
+        ));
+        if code != BACKUP_OK {
+            // Never leave half-decrypted data behind.
+            let _ = std::fs::remove_file(&path);
+        }
+        code
+    }));
+    result.unwrap_or(BACKUP_IO)
 }
