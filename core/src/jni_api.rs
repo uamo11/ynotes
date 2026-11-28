@@ -1,4 +1,4 @@
-//! JNI entry points for `app.uamo.ynotes.core.NoteSearchIndex`.
+//! JNI entry points for `app.uamo.ynotes.core.NoteSearchIndex` and `NativeMarkdown`.
 //!
 //! The Kotlin object owns a handle: a pointer to a `Mutex<SearchIndex>` created by `nativeNew`
 //! and released by `nativeFree`. Panics never cross into the JVM: they become a
@@ -7,8 +7,8 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
-use jni::objects::{JObject, JObjectArray, JString};
-use jni::sys::{jint, jintArray, jlong};
+use jni::objects::{JClass, JObject, JObjectArray, JString};
+use jni::sys::{jint, jintArray, jlong, jobjectArray};
 use jni::JNIEnv;
 
 use crate::search::SearchIndex;
@@ -129,6 +129,43 @@ pub extern "system" fn Java_app_uamo_ynotes_core_NoteSearchIndex_nativeScores<'l
         }
         Err(_) => {
             throw(&mut env, "nativeScores panicked");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// `NativeMarkdown.nativePreview(text)`: `[text: String, spans: int[]]`, where `spans` holds
+/// `start, end, style` triples (UTF-16 offsets, `markdown::Style` values).
+#[no_mangle]
+pub extern "system" fn Java_app_uamo_ynotes_core_NativeMarkdown_nativePreview<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    text: JString<'local>,
+) -> jobjectArray {
+    let result = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<jobjectArray> {
+        let text: String = env.get_string(&text)?.into();
+        let preview = crate::markdown::preview(&text);
+        let flat: Vec<jint> = preview
+            .spans
+            .iter()
+            .flat_map(|s| [s.start as jint, s.end as jint, s.style as jint])
+            .collect();
+        let spans = env.new_int_array(flat.len() as jint)?;
+        env.set_int_array_region(&spans, 0, &flat)?;
+        let out_text = env.new_string(&preview.text)?;
+        let out = env.new_object_array(2, "java/lang/Object", JObject::null())?;
+        env.set_object_array_element(&out, 0, &out_text)?;
+        env.set_object_array_element(&out, 1, &spans)?;
+        Ok(out.into_raw())
+    }));
+    match result {
+        Ok(Ok(array)) => array,
+        Ok(Err(e)) => {
+            throw(&mut env, &format!("nativePreview: {e}"));
+            std::ptr::null_mut()
+        }
+        Err(_) => {
+            throw(&mut env, "nativePreview panicked");
             std::ptr::null_mut()
         }
     }

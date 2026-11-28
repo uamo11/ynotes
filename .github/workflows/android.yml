@@ -29,6 +29,9 @@ jobs:
 
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Also save the cache from feature branches, so their next run is incremental.
+          cache-read-only: false
 
       - name: Set up Rust (Android targets)
         uses: dtolnay/rust-toolchain@stable

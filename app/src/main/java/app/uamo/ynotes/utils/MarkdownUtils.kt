@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import app.uamo.ynotes.core.NativeMarkdown
 
 /**
  * Parses markdown for card and list previews, completely stripping raw markdown
@@ -35,6 +36,43 @@ fun parseMarkdownForPreview(text: String, baseColor: Color): AnnotatedString {
     val cacheKey = "${text.hashCode()}_${baseColor.value}"
     previewCache.get(cacheKey)?.let { return it }
 
+    // Rust core first (same output, much faster); the Kotlin parser stays as the fallback.
+    val res = NativeMarkdown.preview(text)?.let { (clean, spans) -> buildPreview(clean, spans, baseColor) }
+        ?: parseMarkdownPreviewKotlin(text, baseColor)
+    previewCache.put(cacheKey, res)
+    return res
+}
+
+/** Builds the styled preview from the Rust parser's text and `start, end, style` triples. */
+internal fun buildPreview(clean: String, spans: IntArray, baseColor: Color): AnnotatedString {
+    val builder = AnnotatedString.Builder(clean)
+    var i = 0
+    while (i + 2 < spans.size) {
+        val style = when (spans[i + 2]) {
+            NativeMarkdown.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
+            NativeMarkdown.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
+            NativeMarkdown.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
+            NativeMarkdown.CODE -> SpanStyle(background = baseColor.copy(alpha = 0.12f), fontWeight = FontWeight.SemiBold)
+            NativeMarkdown.HEADER_1 -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            NativeMarkdown.HEADER_2 -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            NativeMarkdown.HEADER_3 -> SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            NativeMarkdown.QUOTE -> SpanStyle(fontStyle = FontStyle.Italic, color = baseColor.copy(alpha = 0.7f))
+            else -> null
+        }
+        if (style != null) builder.addStyle(style, spans[i], spans[i + 1])
+        i += 3
+    }
+    return builder.toAnnotatedString()
+}
+
+private val headerPattern = Regex("^(#{1,3})\\s+(.*)$")
+private val quotePattern = Regex("^>\\s+(.*)$")
+private val checkboxPattern = Regex("^-\\s*\\[([ xX])\\]\\s*(.*)$")
+private val bulletPattern = Regex("^[-*+]\\s+(.*)$")
+
+/** The original Kotlin preview parser: the fallback, and the reference the Rust one must match. */
+internal fun parseMarkdownPreviewKotlin(text: String, baseColor: Color): AnnotatedString {
+    if (text.isBlank()) return AnnotatedString("")
     val builder = AnnotatedString.Builder()
     val lines = text.lines()
 
@@ -47,24 +85,24 @@ fun parseMarkdownForPreview(text: String, baseColor: Color): AnnotatedString {
         var isChecked = false
         var isBullet = false
 
-        val headMatch = Regex("^(#{1,3})\\s+(.*)$").find(content)
+        val headMatch = headerPattern.find(content)
         if (headMatch != null) {
             isHeader = true
             headerLevel = headMatch.groupValues[1].length
             content = headMatch.groupValues[2]
         } else {
-            val quoteMatch = Regex("^>\\s+(.*)$").find(content)
+            val quoteMatch = quotePattern.find(content)
             if (quoteMatch != null) {
                 isQuote = true
                 content = quoteMatch.groupValues[1]
             } else {
-                val checkMatch = Regex("^-\\s*\\[([ xX])\\]\\s*(.*)$").find(content)
+                val checkMatch = checkboxPattern.find(content)
                 if (checkMatch != null) {
                     isCheckbox = true
                     isChecked = checkMatch.groupValues[1].isNotBlank()
                     content = checkMatch.groupValues[2]
                 } else {
-                    val bulletMatch = Regex("^[-*+]\\s+(.*)$").find(content)
+                    val bulletMatch = bulletPattern.find(content)
                     if (bulletMatch != null) {
                         isBullet = true
                         content = bulletMatch.groupValues[1]
@@ -139,9 +177,7 @@ fun parseMarkdownForPreview(text: String, baseColor: Color): AnnotatedString {
         }
     }
 
-    val res = builder.toAnnotatedString()
-    previewCache.put(cacheKey, res)
-    return res
+    return builder.toAnnotatedString()
 }
 
 /**
