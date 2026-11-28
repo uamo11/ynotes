@@ -80,7 +80,7 @@ fun SafeZoneScreen(
     onSettingsClick: () -> Unit,
     onBooksClick: () -> Unit,
     onTrashClick: () -> Unit,
-    onGalleryClick: () -> Unit = {}
+    onGalleryItemClick: (app.uamo.ynotes.vault.VaultItem) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -458,32 +458,8 @@ fun SafeZoneScreen(
 
             // Gallery folder: encrypted photos and videos
             if (app.uamo.ynotes.vault.VaultStore.isAvailable) {
-                // A slim bar, no text: tap it and the gallery opens.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .height(36.dp)
-                        .clip(appShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { runSingleNav { SoundManager.playTap(); onGalleryClick() } }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = "Galería",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                // Gallery: a slim bar that unfolds downwards with the thumbnails.
+                app.uamo.ynotes.vault.VaultGalleryPanel(onOpen = onGalleryItemClick)
             }
 
             // ═══════════════════════════════════════

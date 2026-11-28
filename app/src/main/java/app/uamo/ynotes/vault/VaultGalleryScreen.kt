@@ -1,5 +1,10 @@
 package app.uamo.ynotes.vault
 
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import app.uamo.ynotes.ui.theme.appShape
 import android.graphics.Bitmap
 import android.widget.Toast
@@ -66,17 +71,21 @@ fun formatDuration(ms: Long): String {
     else "%d:%02d".format(total / 60, total % 60)
 }
 
-/** The Safe Zone gallery: encrypted photos and videos in a grid. */
+/**
+ * The Safe Zone gallery as a slim bar that unfolds downwards, in place, showing small
+ * thumbnails (photos and videos with their duration). Tap one to open it; long-press to delete.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VaultGalleryScreen(onBack: () -> Unit, onOpen: (VaultItem) -> Unit) {
+fun VaultGalleryPanel(onOpen: (VaultItem) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val items by VaultStore.items.collectAsState()
+    var expanded by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<VaultItem?>(null) }
 
-    LaunchedEffect(Unit) { VaultStore.load(context) }
+    LaunchedEffect(expanded) { if (expanded) VaultStore.load(context) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -93,69 +102,70 @@ fun VaultGalleryScreen(onBack: () -> Unit, onOpen: (VaultItem) -> Unit) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(appShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable { expanded = !expanded }
+                .padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = MaterialTheme.colorScheme.onSurface)
-            }
-            Text(
-                "Galería",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+            Icon(
+                Icons.Default.PhotoLibrary,
+                contentDescription = "Galería",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
             )
+            Spacer(Modifier.weight(1f))
             if (importing) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
             }
-            IconButton(
-                enabled = !importing,
-                onClick = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            if (expanded) {
+                IconButton(
+                    enabled = !importing,
+                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Añadir fotos o vídeos", tint = MaterialTheme.colorScheme.primary)
                 }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Añadir fotos o vídeos", tint = MaterialTheme.colorScheme.primary)
             }
+            Icon(
+                if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                contentDescription = if (expanded) "Cerrar galería" else "Abrir galería",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp).size(20.dp)
+            )
         }
 
-        if (items.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.PhotoLibrary,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(72.dp)
-                )
-                Spacer(Modifier.padding(8.dp))
+        if (expanded) {
+            if (items.isEmpty()) {
                 Text(
-                    "Tus fotos y vídeos secretos, cifrados en el móvil.\nPulsa + para añadir.",
+                    "Vacía: pulsa + para añadir fotos o vídeos (se cifran en el móvil).",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
                 )
-            }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(items, key = { it.id }) { item ->
-                    VaultThumb(
-                        item = item,
-                        modifier = Modifier.combinedClickable(
-                            onClick = { onOpen(item) },
-                            onLongClick = { pendingDelete = item }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(64.dp),
+                    contentPadding = PaddingValues(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
+                ) {
+                    items(items, key = { it.id }) { item ->
+                        VaultThumb(
+                            item = item,
+                            modifier = Modifier.combinedClickable(
+                                onClick = { onOpen(item) },
+                                onLongClick = { pendingDelete = item }
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -184,7 +194,7 @@ private fun VaultThumb(item: VaultItem, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(appShape(8.dp))
+            .clip(appShape(6.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         bitmap?.let {

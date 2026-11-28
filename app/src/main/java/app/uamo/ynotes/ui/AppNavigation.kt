@@ -271,16 +271,9 @@ fun AppNavigation(
                     onTrashClick = {
                         safeNavigate("trash", backStackEntry)
                     },
-                    onGalleryClick = {
-                        safeNavigate("vault_gallery", backStackEntry)
+                    onGalleryItemClick = { item ->
+                        safeNavigate("vault_view/${item.id}", backStackEntry)
                     }
-                )
-            }
-
-            sharedComposable("vault_gallery") { backStackEntry ->
-                app.uamo.ynotes.vault.VaultGalleryScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpen = { item -> safeNavigate("vault_view/${item.id}", backStackEntry) }
                 )
             }
 
